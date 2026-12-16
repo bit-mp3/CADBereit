@@ -1,0 +1,13 @@
+[package]
+name = "cadbereit-wasm"
+version.workspace = true
+edition.workspace = true
+[lib]
+crate-type = ["cdylib"]
+[features]
+default = ["share"]
+share = ["cadbereit-engine/share"]
+[dependencies]
+serde_json.workspace = true
+base64.workspace = true
+cadbereit-engine.workspace = true

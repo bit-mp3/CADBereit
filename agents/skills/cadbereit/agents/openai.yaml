@@ -1,0 +1,4 @@
+interface:
+  display_name: "CADBereit"
+  short_description: "Планы, разрезы и выпуск чертежей через MCP"
+  default_prompt: "Используй $cadbereit для создания чертежей по заданию, проверь листы и выдай комплект."

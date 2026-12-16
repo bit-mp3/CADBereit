@@ -1,0 +1,39 @@
+# Канальная сеть. Повороты и тройники определяются по связям осей.
+units("mm")
+param W = 10400
+param Z = 2800
+param TW = 500
+param DW = 400
+L0 = level(z=0)
+r = rect((0,0),(W,7300))
+w = wall_ring(r,base=L0,height=3400,thickness=200)
+entry = door(w.south,left_x=1600,width=1000,height=2200,sill=0)
+n1 = window(w.north,center_x=2700,width=2300,sill=900,height=1650)
+n2 = window(w.north,center_x=W-2700,width=2300,sill=900,height=1650)
+
+unit = block("ahu",size=(1580,920,750),port=(790,0,0))
+terminal = block("diffuser",size=(680,680,220),port=(0,-340,0))
+attenuator = block("silencer",size=(860,TW,250),port=(430,0,0))
+regulator = block("damper",size=(380,300,200),port=(190,0,0))
+s1 = insert(unit,at=(1300,3600,Z),system="П1",mark="ПУ-01")
+sil = insert(attenuator,at=(2850,3600,Z),system="П1",mark="ШГ-01")
+a1 = insert(terminal,at=(4500,6240,Z),system="П1",mark="Р-01")
+a2 = insert(terminal,at=(7300,1020,Z),rotation=180,system="П1",mark="Р-02")
+a3 = insert(terminal,at=(W-1070,6240,Z),system="П1",mark="Р-03")
+k1 = insert(regulator,at=(4500,4750,Z),rotation=90,system="П1",mark="К-01")
+k2 = insert(regulator,at=(7300,2470,Z),rotation=270,system="П1",mark="К-02")
+
+first = duct([s1.port,sil.inlet],size=(TW,250),system="П1")
+main = duct([sil.port,(4500,3600,Z),(5850,3600,Z)], size=(TW,250),system="П1",mark="П1")
+left = duct([(4500,3600,Z),k1.inlet], size=(300,200),system="П1")
+end1 = duct([k1.port,a1.port],size=(300,200),system="П1",mark="П1.1")
+trunk = duct([main.end,(7300,3600,Z),(W-1070,3600,Z),(W-1070,4920,Z)],size=(DW,200),system="П1",mark="П1")
+right = duct([(7300,3600,Z),k2.inlet], size=(300,200),system="П1")
+end2 = duct([k2.port,a2.port],size=(300,200),system="П1",mark="П1.2")
+end3 = duct([trunk.end,a3.port],size=(300,200),system="П1",mark="П1.3")
+vp = plan(level=L0,cut=1200,title="План вентиляции   /   П1") | systems("П1") | dimensions("overall")
+va = axonometry(system="П1",title="Аксонометрия приточной системы П1")
+equipment = schedule("equipment",system="П1")
+parts = schedule("ducts",system="П1")
+vplan = sheet("A3",scale=50,views=[vp,equipment],title="Приточная вентиляция")
+vscheme = sheet("A3",scale=50,views=[va,parts],title="Приточная вентиляция")

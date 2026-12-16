@@ -1,0 +1,18 @@
+[package]
+name = "cadbereit-engine"
+version.workspace = true
+edition.workspace = true
+
+[features]
+default = ["share"]
+share = []
+[dependencies]
+serde_json.workspace = true
+base64.workspace = true
+serde.workspace = true
+i_overlay = { version="9.3", default-features=false }
+ttf-parser = "0.25"
+tiny-skia = "0.12"
+flate2 = "1"
+# Same portable implementations for native targets and WebAssembly.
+libm = "0.2.16"

@@ -1,0 +1,104 @@
+{
+  "name": "autocad",
+  "description": "Control a running AutoCAD instance on Windows. Start with help for operations and status for the current state and active.document. Use scan with drawing for a DWG file or with document for the active tab. Use edit to apply operations to a copy of drawing. Test with dry_run=true before writing a new out file. Pass source_sha256 from scan to check the source revision. Use open to open drawing read-only and view with a document token to change the view. Paths must stay inside the workspace. To change text, use operations=[{\"op\":\"set_text\",\"handle\":\"1A\",\"old\":\"Plan\",\"value\":\"Plan P1\"}]. Use sheets with drawing and book for paper space layouts and Form 3 title blocks. Supply out and optionally pdf for output. See docs/AUTOCAD-EDIT.md.",
+  "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "idempotentHint": false,
+    "openWorldHint": true
+  },
+  "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": ["action"],
+    "properties": {
+      "action": {
+        "type": "string",
+        "enum": ["help", "status", "scan", "edit", "open", "view", "sheets"]
+      },
+      "drawing": {"type": "string", "minLength": 1, "description": "Relative path to the source DWG."},
+      "document": {"type": "string", "minLength": 1, "description": "Active tab token from status for scan or view."},
+      "source_sha256": {"type": "string", "pattern": "^[0-9a-fA-F]{64}$", "description": "Expected SHA-256 digest of the source file for edit, sheets or open."},
+      "limit": {"type": "integer", "minimum": 1, "maximum": 100},
+      "offset": {"type": "integer", "minimum": 0},
+      "layout": {"type": "string", "minLength": 1, "description": "Layout name or Model to filter scan results or switch the layout for view."},
+      "layer": {"type": "string", "minLength": 1},
+      "type": {"type": "string", "minLength": 1, "description": "Entity type for scan, such as INSERT."},
+      "block": {"type": "string", "minLength": 1},
+      "text": {"type": "string", "minLength": 1},
+      "handle": {"type": "string", "pattern": "^[a-fA-F0-9]{1,16}$"},
+      "out": {"type": "string", "minLength": 1, "description": "New relative DWG path for edit or sheets."},
+      "dry_run": {"type": "boolean", "description": "Validate changes without writing the output DWG."},
+      "pdf": {"type": "string","description":"New PDF of selected layouts in book.pages order. Only available for sheets."},
+      "book": {
+        "type":"object","additionalProperties":false,"required":["mode","pages"],
+        "description":"Use create to add Form 3 title blocks to prepared layouts, update to fill existing AP_STAMP_F3 blocks or check to verify fields and geometry without changes.",
+        "properties":{
+          "mode":{"type":"string","enum":["create","update","check"]},
+          "size":{"type":"string","enum":["A0","A1","A2","A3","A4"],"description":"Only used by create. Defaults to A1."},
+          "portrait":{"type":"boolean","description":"Only used by create. Defaults to landscape."},
+          "shared":{"type":"object","additionalProperties":{"type":"string","maxLength":240},"description":"Attributes shared by all title blocks, such as CODE, OBJECT and STAGE."},
+          "number_from":{"type":"integer","minimum":1,"maximum":999999},
+          "total":{"type":"integer","minimum":1,"maximum":999999,"description":"Total number of sheets in the document for automatic numbering."},
+          "digits":{"type":"integer","minimum":1,"maximum":6},
+          "pages":{"type":"array","minItems":1,"maxItems":16,"items":{
+            "type":"object","additionalProperties":false,"required":["layout"],
+            "properties":{"layout":{"type":"string","minLength":1},
+              "fields":{"type":"object","additionalProperties":{"type":"string","maxLength":240},"description":"Fields for this title block, including TITLE and TITLE_LINE2."}}
+          }}
+        }
+      },
+      "regen": {"type": "boolean", "description": "Regenerate the display when using view."},
+      "zoom": {"type": "string", "enum": ["extents", "window"]},
+      "window": {
+        "type": "array", "minItems": 4, "maxItems": 4,
+        "items": {"type": "number"},
+        "description": "For zoom=window, supply [x1, y1, x2, y2]."
+      },
+      "operations": {
+        "type": "array",
+        "minItems": 1,
+        "maxItems": 256,
+        "description": "Operations for edit. Supply handle for an existing entity or layer for a new one. See help for the fields of each operation.",
+        "items": {
+          "type": "object",
+          "required": ["op"],
+          "additionalProperties": false,
+          "properties": {
+            "op": {
+              "type": "string",
+              "enum": ["set_text", "set_attribute", "move", "rotate", "scale", "copy", "set_layer", "set_color", "set_line", "set_radius", "delete", "create_layer", "line", "circle", "polyline", "text", "insert", "arc", "dimension", "set_dimension_text", "set_polyline", "set_text_height"]
+            },
+            "handle": {"type": "string", "pattern": "^[a-fA-F0-9]{1,16}$"},
+            "old": {"type": "string", "maxLength": 4096},
+            "value": {"type": "string", "maxLength": 4096},
+            "tag": {"type": "string", "minLength": 1},
+            "layout": {"type": "string", "minLength": 1},
+            "layer": {"type": "string", "minLength": 1},
+            "name": {"type": "string", "minLength": 1},
+            "block": {"type": "string", "minLength": 1},
+            "color": {"type": "integer", "minimum": 1, "maximum": 256},
+            "style": {"type": "string", "minLength": 1, "maxLength": 255},
+            "start_degrees": {"type": "number", "minimum": -360000, "maximum": 360000},
+            "end_degrees": {"type": "number", "minimum": -360000, "maximum": 360000},
+            "degrees": {"type": "number", "minimum": -360000, "maximum": 360000},
+            "factor": {"type": "number", "minimum": 0.000001, "maximum": 1000000},
+            "height": {"type": "number", "exclusiveMinimum": 0, "maximum": 1000000000},
+            "radius": {"type": "number", "exclusiveMinimum": 0, "maximum": 1000000000},
+            "delta": {"type": "array", "minItems": 2, "maxItems": 3, "items": {"type": "number"}},
+            "base": {"type": "array", "minItems": 2, "maxItems": 3, "items": {"type": "number"}},
+            "start": {"type": "array", "minItems": 2, "maxItems": 3, "items": {"type": "number"}},
+            "end": {"type": "array", "minItems": 2, "maxItems": 3, "items": {"type": "number"}},
+            "center": {"type": "array", "minItems": 2, "maxItems": 3, "items": {"type": "number"}},
+            "at": {"type": "array", "minItems": 2, "maxItems": 3, "items": {"type": "number"}},
+            "points": {
+              "type": "array", "minItems": 2, "maxItems": 4096,
+              "items": {"type": "array", "minItems": 2, "maxItems": 2, "items": {"type": "number"}}
+            },
+            "closed": {"type": "boolean"}
+          }
+        }
+      }
+    }
+  }
+}

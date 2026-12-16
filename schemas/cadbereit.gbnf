@@ -1,0 +1,29 @@
+# CADBereit canonical generation grammar. One definition per line.
+root ::= stmt (nl stmt)* nl?
+stmt ::= ws (units | deletion | fill | edit | replace | assignment) ws
+edit ::= "edit" ws "(" ws string comma kwargs ws ")"
+replace ::= "replace_text" ws "(" ws string comma string comma kwargs ws ")"
+fill ::= "fill" ws "(" ws string comma kwargs ws ")"
+units ::= "units" ws "(" ws ("\"mm\"" | "\"cm\"" | "\"m\"" | "\"in\"") ws ")"
+deletion ::= "del" ws "(" ws string ws ")"
+assignment ::= (("param" | "set") [ \t]+)? ident ws "=" ws expr
+expr ::= sum (ws "|" ws call)*
+sum ::= product (ws [+-] ws product)*
+product ::= unary (ws [*/] ws unary)*
+unary ::= ([+-] ws)* atom
+atom ::= number | string | call | ref | tuple | list
+call ::= ident ws "(" ws args? ws ")"
+args ::= kwargs | expr (comma args | (ws ","))?
+kwargs ::= kw (comma kw)* (ws ",")?
+kw ::= ident ws "=" ws expr
+tuple ::= "(" ws sequence? ws ")"
+list ::= "[" ws sequence? ws "]"
+sequence ::= expr (comma expr)* (ws ",")?
+comma ::= ws "," ws
+number ::= [0-9]+ ("." [0-9]+)? | "." [0-9]+
+string ::= "\"" ([^"\\\x00-\x1f] | "\\" ["\\/] | "\\u" hexdigit hexdigit hexdigit hexdigit)* "\""
+hexdigit ::= [0-9a-fA-F]
+ref ::= ident ("." ident)*
+ident ::= [a-zA-Zа-яА-ЯёЁ_] [a-zA-Zа-яА-ЯёЁ0-9_]*
+ws ::= [ \t]*
+nl ::= "\r"? "\n"

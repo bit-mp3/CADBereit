@@ -1,0 +1,15 @@
+/target/
+/work/
+/outputs/
+/bin/
+/run/
+**/obj/
+**/__pycache__/
+
+/Workspace/
+/Workspace-EN/
+/issue/
+/input/
+/proofs/
+/changes.ap
+.env

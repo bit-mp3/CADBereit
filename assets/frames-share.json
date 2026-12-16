@@ -1,0 +1,320 @@
+{
+  "schema": 1,
+  "name": "CADBereit",
+  "paper": {
+    "A0": [
+      841,
+      1189
+    ],
+    "A1": [
+      594,
+      841
+    ],
+    "A2": [
+      420,
+      594
+    ],
+    "A3": [
+      297,
+      420
+    ],
+    "A4": [
+      210,
+      297
+    ],
+    "A5": [
+      148,
+      210
+    ]
+  },
+  "forms": {
+    "1": {
+      "name": "Лист проекта",
+      "size": [
+        165,
+        36
+      ],
+      "rows": 0,
+      "changes": 0,
+      "header_y": [
+        0,
+        0
+      ],
+      "cells": [
+        {
+          "rect": [
+            0,
+            0,
+            110,
+            10
+          ],
+          "field": "object"
+        },
+        {
+          "rect": [
+            110,
+            0,
+            55,
+            10
+          ],
+          "field": "code"
+        },
+        {
+          "rect": [
+            0,
+            10,
+            110,
+            15
+          ],
+          "field": "title"
+        },
+        {
+          "rect": [
+            0,
+            25,
+            78,
+            11
+          ],
+          "field": "organization"
+        },
+        {
+          "rect": [
+            78,
+            25,
+            32,
+            11
+          ],
+          "field": "scale"
+        },
+        {
+          "rect": [
+            110,
+            10,
+            55,
+            5
+          ],
+          "label": "Лист"
+        },
+        {
+          "rect": [
+            110,
+            15,
+            28,
+            21
+          ],
+          "field": "number"
+        },
+        {
+          "rect": [
+            138,
+            15,
+            27,
+            6
+          ],
+          "label": "Листов"
+        },
+        {
+          "rect": [
+            138,
+            21,
+            27,
+            15
+          ],
+          "field": "total"
+        }
+      ]
+    },
+    "2": {
+      "name": "Продолжение",
+      "size": [
+        165,
+        14
+      ],
+      "rows": 0,
+      "changes": 0,
+      "header_y": [
+        0,
+        0
+      ],
+      "cells": [
+        {
+          "rect": [
+            0,
+            0,
+            91,
+            14
+          ],
+          "field": "title"
+        },
+        {
+          "rect": [
+            91,
+            0,
+            49,
+            14
+          ],
+          "field": "code"
+        },
+        {
+          "rect": [
+            140,
+            0,
+            25,
+            5
+          ],
+          "label": "Лист"
+        },
+        {
+          "rect": [
+            140,
+            5,
+            25,
+            9
+          ],
+          "field": "number"
+        }
+      ]
+    },
+    "3": {
+      "name": "Основная надпись для графических листов",
+      "spds": true,
+      "size": [185, 55],
+      "rows": 6,
+      "changes": 4,
+      "header_y": [20, 25],
+      "cells": [
+        {"rect": [0, 0, 10, 5], "field": "rev_1_1"},
+        {"rect": [10, 0, 10, 5], "field": "rev_1_2"},
+        {"rect": [20, 0, 10, 5], "field": "rev_1_3"},
+        {"rect": [30, 0, 10, 5], "field": "rev_1_4"},
+        {"rect": [40, 0, 15, 5], "field": "rev_1_5"},
+        {"rect": [55, 0, 10, 5], "field": "rev_1_6"},
+        {"rect": [0, 5, 10, 5], "field": "rev_2_1"},
+        {"rect": [10, 5, 10, 5], "field": "rev_2_2"},
+        {"rect": [20, 5, 10, 5], "field": "rev_2_3"},
+        {"rect": [30, 5, 10, 5], "field": "rev_2_4"},
+        {"rect": [40, 5, 15, 5], "field": "rev_2_5"},
+        {"rect": [55, 5, 10, 5], "field": "rev_2_6"},
+        {"rect": [0, 10, 10, 5], "field": "rev_3_1"},
+        {"rect": [10, 10, 10, 5], "field": "rev_3_2"},
+        {"rect": [20, 10, 10, 5], "field": "rev_3_3"},
+        {"rect": [30, 10, 10, 5], "field": "rev_3_4"},
+        {"rect": [40, 10, 15, 5], "field": "rev_3_5"},
+        {"rect": [55, 10, 10, 5], "field": "rev_3_6"},
+        {"rect": [0, 15, 10, 5], "field": "rev_4_1"},
+        {"rect": [10, 15, 10, 5], "field": "rev_4_2"},
+        {"rect": [20, 15, 10, 5], "field": "rev_4_3"},
+        {"rect": [30, 15, 10, 5], "field": "rev_4_4"},
+        {"rect": [40, 15, 15, 5], "field": "rev_4_5"},
+        {"rect": [55, 15, 10, 5], "field": "rev_4_6"},
+        {"rect": [0, 20, 10, 5], "label": "Изм."},
+        {"rect": [10, 20, 10, 5], "label": "Кол.уч."},
+        {"rect": [20, 20, 10, 5], "label": "Лист"},
+        {"rect": [30, 20, 10, 5], "label": "№ док."},
+        {"rect": [40, 20, 15, 5], "label": "Подп."},
+        {"rect": [55, 20, 10, 5], "label": "Дата"},
+        {"rect": [0, 25, 20, 5], "field": "role_1"},
+        {"rect": [20, 25, 20, 5], "field": "name_1"},
+        {"rect": [40, 25, 15, 5], "field": "signature_1"},
+        {"rect": [55, 25, 10, 5], "field": "date_1"},
+        {"rect": [0, 30, 20, 5], "field": "role_2"},
+        {"rect": [20, 30, 20, 5], "field": "name_2"},
+        {"rect": [40, 30, 15, 5], "field": "signature_2"},
+        {"rect": [55, 30, 10, 5], "field": "date_2"},
+        {"rect": [0, 35, 20, 5], "field": "role_3"},
+        {"rect": [20, 35, 20, 5], "field": "name_3"},
+        {"rect": [40, 35, 15, 5], "field": "signature_3"},
+        {"rect": [55, 35, 10, 5], "field": "date_3"},
+        {"rect": [0, 40, 20, 5], "field": "role_4"},
+        {"rect": [20, 40, 20, 5], "field": "name_4"},
+        {"rect": [40, 40, 15, 5], "field": "signature_4"},
+        {"rect": [55, 40, 10, 5], "field": "date_4"},
+        {"rect": [0, 45, 20, 5], "field": "role_5"},
+        {"rect": [20, 45, 20, 5], "field": "name_5"},
+        {"rect": [40, 45, 15, 5], "field": "signature_5"},
+        {"rect": [55, 45, 10, 5], "field": "date_5"},
+        {"rect": [0, 50, 20, 5], "field": "role_6"},
+        {"rect": [20, 50, 20, 5], "field": "name_6"},
+        {"rect": [40, 50, 15, 5], "field": "signature_6"},
+        {"rect": [55, 50, 10, 5], "field": "date_6"},
+        {"rect": [65, 0, 120, 10], "field": "code"},
+        {"rect": [65, 10, 120, 15], "field": "object"},
+        {"rect": [65, 25, 70, 15], "field": "section"},
+        {"rect": [135, 25, 15, 5], "label": "Стадия"},
+        {"rect": [135, 30, 15, 10], "field": "stage"},
+        {"rect": [150, 25, 15, 5], "label": "Лист"},
+        {"rect": [150, 30, 15, 10], "field": "number"},
+        {"rect": [165, 25, 20, 5], "label": "Листов"},
+        {"rect": [165, 30, 20, 10], "field": "total"},
+        {"rect": [65, 40, 70, 15], "field": "title"},
+        {"rect": [135, 40, 50, 15], "field": "organization"}
+      ]
+    }
+  },
+  "teams": {
+    "Проект": [
+      "Разраб.",
+      "Пров.",
+      "",
+      "",
+      "Н. контр.",
+      ""
+    ]
+  },
+  "roles": [
+    "Разраб.",
+    "Пров.",
+    "",
+    "",
+    "Н. контр.",
+    ""
+  ],
+  "terms": {
+    "ru": {},
+    "en": {
+      "Лист": "Sheet",
+      "Масштаб": "Scale",
+      "Листов": "Sheets",
+      "Формат": "Format",
+      "Изм.": "Rev.",
+      "Кол.уч.": "Qty.",
+      "№ док.": "Doc.",
+      "Подп.": "Sign.",
+      "Дата": "Date",
+      "Разраб.": "Drawn",
+      "Пров.": "Checked",
+      "Н. контр.": "Standards",
+      "Стадия": "Stage"
+    }
+  },
+  "limits": {
+    "code": 60,
+    "title": 100,
+    "organization": 50,
+    "object": 120,
+    "scale": 16,
+    "stage": 12,
+    "number": 8,
+    "total": 8,
+    "section": 60,
+    "document_type": 30,
+    "mass": 16,
+    "material": 65,
+    "issued": 16
+  },
+  "defaults": {
+    "format": "A3",
+    "form": 3,
+    "bottom_margin": 5,
+    "standard": "gost",
+    "drawing_profile": "gost",
+    "drawing_locale": "ru",
+    "orientation": "auto",
+    "multiple": 1,
+    "include_stamp": true,
+    "other_forms": {
+      "standard": "iso",
+      "drawing_profile": "iso"
+    }
+  }
+}

@@ -1,0 +1,4 @@
+interface:
+  display_name: "CADBereit"
+  short_description: "Draw plans and sections and export sheet sets via MCP"
+  default_prompt: "Use $cadbereit to draw the project from the brief, check every sheet and deliver the files."

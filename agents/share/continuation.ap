@@ -1,0 +1,25 @@
+units("mm")
+param W = 6000
+param D = 4000
+param T = 200
+param S = 900
+param B = 900
+L0 = level(z=0, label="Чистый пол")
+_inside = rect((0,0), (W,D))
+walls = wall_ring(_inside, side="outside", thickness=T, base=L0, height=3000)
+floor1 = slab(outer(walls), z0=-200, z1=0)
+roof1 = slab(outer(walls), z0=3000, z1=3200)
+door1 = door(walls.south, left_x=1000, width=B, height=2100,
+             sill=0, hinge="min_x", swing="in", mark="Д-01")
+win1 = window(walls.north, center_x=W/2, width=1500, height=1500,
+              sill=S, mark="ОК-01")
+room1 = room(_inside, level=L0, name="Кабинет", number="101")
+p1 = plan(level=L0, cut=1200)
+   | dimensions("overall", "inside", "openings")
+   | labels("rooms", "openings")
+a1 = section(x=2500, look="west", mark="А-А") | elevations("all")
+b1 = section(x=4000, look="west", mark="Б-Б") | elevations("all")
+job = album("builtin",code="УЧ-17-АР",first=2,next=2,object="Кабинет 101",organization="Учебная мастерская",start="010",volume="015")
+z_plan = sheet("A4",scale=50,views=[p1],title="План кабинета")
+a_section = sheet("A4",scale=50,views=[a1],title="Разрез А-А")
+b_section = sheet("A4",scale=50,views=[b1],title="Разрез Б-Б")

@@ -1,0 +1,46 @@
+# Учебные расходы по трём ветвям П1. Каждая трасса имеет постоянное сечение и расход.
+units("mm")
+param Q1 = 300
+param Q2 = 240
+param Q3 = 360
+param W = 9400
+param Z = 2800
+L0 = level(z=0)
+r = rect((0,0),(W,6300))
+w = wall_ring(r,base=L0,height=3400,thickness=200)
+entry = door(w.south,left_x=1600,width=1000,height=2200,sill=0)
+n1 = window(w.north,center_x=2700,width=2300,sill=900,height=1650)
+n2 = window(w.north,center_x=W-2700,width=2300,sill=900,height=1650)
+
+unit = block("ahu",size=(1580,920,750),port=(790,0,0))
+terminal = block("diffuser",size=(680,680,220),port=(0,-340,0))
+s1 = insert(unit,at=(1300,3100,Z),system="П1",mark="ПУ-01")
+a1 = insert(terminal,at=(4000,5240,Z),system="П1",mark="Р-01")
+a2 = insert(terminal,at=(6600,1020,Z),rotation=180,system="П1",mark="Р-02")
+a3 = insert(terminal,at=(W-1070,5240,Z),system="П1",mark="Р-03")
+
+d1 = duct([s1.port,(4000,3100,Z)], size=(500,250),system="П1",mark="У1",flow_m3h=Q1+Q2+Q3)
+d2 = duct([d1.end,(5300,3100,Z)], size=(500,250),system="П1",mark="У2",flow_m3h=Q2+Q3)
+d3 = duct([d2.end,(6600,3100,Z)], size=(400,200),system="П1",mark="У3",flow_m3h=Q2+Q3)
+d4 = duct([d1.end,a1.port],size=(300,200),system="П1",mark="У4",flow_m3h=Q1)
+d5 = duct([d3.end,a2.port],size=(300,200),system="П1",mark="У5",flow_m3h=Q2)
+d6 = duct([d3.end,(W-1070,3100,Z),(W-1070,4100,Z)],size=(400,200),system="П1",mark="У6",flow_m3h=Q3)
+d7 = duct([d6.end,a3.port],size=(300,200),system="П1",mark="У7",flow_m3h=Q3)
+
+vp = plan(level=L0,cut=1200,title="План вентиляции П1") | systems("П1") | dimensions("overall")
+   | measure("x", (0,6500), (a1.at.x,a1.at.y+340), at=7070)
+   | measure("x", (a1.at.x,a1.at.y+340), (a3.at.x,a3.at.y+340), at=7070)
+   | measure("x", (a3.at.x,a3.at.y+340), (W,6500), at=7070)
+   | measure("y", (W+200,0), (a2.at.x+340,a2.at.y), at=W+830)
+   | measure("y", (a2.at.x+340,a2.at.y), (a3.at.x+340,a3.at.y), at=W+830)
+   | measure("y", (a3.at.x+340,a3.at.y), (W+200,6300), at=W+830)
+   | measure("x", (0,-200), (a2.at.x,a2.at.y-340), at=-775)
+   | measure("x", (a2.at.x,a2.at.y-340), (W,-200), at=-775)
+va = axonometry(system="П1",title="Аксонометрия системы П1")
+equipment = schedule("equipment",system="П1",title="Оборудование системы П1")
+air = schedule("airflow",system="П1")
+s01 = sheet("A3",scale=50,views=[vp,equipment],title="Приточная вентиляция. План")
+s02 = sheet("A3",scale=50,views=[va,air],title="Схема П1. Расходы воздуха")
+net = verify(components(system="П1"),equals=1,unit="pcs",source="Учебный пример. Единая сеть")
+ends = verify(open_ends(system="П1"),equals=0,unit="pcs",source="Учебный пример. Все участки подключены")
+balance = verify(d1.flow_m3h,equals=d4.flow_m3h+d5.flow_m3h+d7.flow_m3h,unit="m3/h",source="Учебный пример. Баланс по трём ветвям")

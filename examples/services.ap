@@ -1,0 +1,38 @@
+# Координационная схема. Все координаты и сечения в мм.
+units("mm")
+param W = 8000
+param H = 3000
+param I = 0.02
+param Z = 2650
+L0 = level(z=0, label="Чистый пол")
+_inside = rect((0,0),(W,5600))
+shell = wall_ring(_inside, side="outside", thickness=200, base=L0, height=H)
+ground = slab(outer(shell), z0=-200, z1=0)
+entry = door(shell.south, left_x=1800, width=1000, height=2100, sill=0, mark="Д-01")
+glazing = window(shell.north, center_x=W/2, width=2400, height=1500, sill=850, mark="ОК-01")
+
+# Библиотека. Одно определение можно применять многократно.
+diffuser = block("diffuser", size=(600,600,200),port=(0,-300,0))
+fan = block("fan", size=(560,560,400))
+trap = block("drain", size=(340,340,120))
+riser = block("riser", size=(300,300,300))
+F1 = insert(fan, at=(750,3800,Z), system="В1", mark="В-01")
+A1 = insert(diffuser, at=(2700,4800,Z), system="В1", mark="Р-01")
+A2 = insert(diffuser, at=(W-1200,4800,Z), system="В1", mark="Р-02")
+supply = duct([F1.port,(2700,3800,Z),(W-1200,3800,Z),A2.port],
+              size=(400,200), system="В1", mark="В1")
+branch = duct([(2700,3800,Z),A1.port], size=(250,160), system="В1")
+up = duct([F1.port,(750,3800,Z+1100)], size=(400,200), system="В1")
+
+T1 = insert(trap, at=(900,1800,0), system="К1", mark="Т-01")
+T2 = insert(trap, at=(W-1550,1800,0), system="К1", mark="Т-02")
+drain1 = pipe([T1.port,(900,1150),(W-1550,1150)], diameter=110, slope=I, system="К1", mark="К1")
+drain2 = pipe([T2.port,drain1.end], diameter=75, system="К1")
+stack = insert(riser, at=drain1.end, system="К1", mark="Ст-01")
+outlet = pipe([drain1.end,(W-1550,1150,-1150)], diameter=110, system="К1")
+
+services = plan(level=L0,cut=1200,title="План инженерных сетей")
+         | dimensions("overall") | systems("В1","К1")
+air = axonometry(system="В1",title="В1   /   Вентиляция")
+water = axonometry(system="К1",title="К1   /   Канализация")
+networks = sheet("A3",scale=50,views=[services,air,water],title="Инженерные сети")

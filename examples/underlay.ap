@@ -1,0 +1,7 @@
+units("mm")
+param A = 15
+L = level(z=0)
+survey = underlay("examples/survey.dxf",layers=["TRACE","FIXTURE","LABELS"],offset=(600,250),rotation=A)
+origin = cadblock("examples/survey.dxf",name="POINT")
+p1 = insert(origin,at=(0,0,0),system="ОБМЕР",mark="Репер")
+view = plan(level=L,cut=1200,title="Подложка обмеров") | systems("ОБМЕР")

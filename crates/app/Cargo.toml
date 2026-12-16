@@ -1,0 +1,20 @@
+[package]
+name = "cadbereit"
+version.workspace = true
+edition.workspace = true
+default-run = "cadbereit"
+
+[[bin]]
+name = "cadbereit"
+path = "src/main.rs"
+test = false
+
+[features]
+default = ["share"]
+share = ["cadbereit-engine/share"]
+[dependencies]
+serde_json.workspace = true
+base64.workspace = true
+cadbereit-engine.workspace = true
+serde.workspace = true
+cap-std = "4.0.3"

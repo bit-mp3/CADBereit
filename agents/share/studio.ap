@@ -1,0 +1,86 @@
+# Учебный проект по studio-brief.md. Основной вид и узел имеют разные масштабы.
+units("mm")
+param W=9800
+param D=6800
+param X=1650
+param Step=1420
+param Y=3900
+param M=7720
+param N=4170
+
+L=level(z=0)
+r=rect((0,0),(W,D))
+w=wall_ring(r,base=L,height=3100,thickness=200)
+door1=door(w.south,left_x=970,width=1000,height=2100)
+win1=window(w.north,center_x=X+Step,width=3200,height=1650,sill=900)
+win2=window(w.north,center_x=M,width=2100,height=1650,sill=900)
+room1=auto_room(at=(4700,2000),level=L,name="Студия",number="101")
+
+desk=cadblock("examples/furniture.dxf",name="Стол")
+seat=cadblock("examples/furniture.dxf",name="Кресло")
+round=cadblock("examples/furniture.dxf",name="Стол_круглый")
+shelf=cadblock("examples/furniture.dxf",name="Стеллаж")
+plant=cadblock("examples/furniture.dxf",name="Кашпо")
+Ширма=block("custom",size=(420,2540,1650),geometry=[
+  polyline([(-50,-1270),(50,-1270),(50,1270),(-50,1270)],closed="yes"),
+  line((0,-1270),(0,1270)),line((-210,-1000),(210,-1000)),line((-210,1000),(210,1000)),
+  circle((0,-1000),50),circle((0,1000),50)])
+
+desk1=insert(desk,at=(X+0*Step,Y,0),rotation=0,mark="",system="АИ")
+desk2=insert(desk,at=(X+1*Step,Y,0),rotation=0,mark="",system="АИ")
+desk3=insert(desk,at=(X+2*Step,Y,0),rotation=0,mark="",system="АИ")
+desk4=insert(desk,at=(X+0*Step,Y+710,0),rotation=180,mark="",system="АИ")
+desk5=insert(desk,at=(X+1*Step,Y+710,0),rotation=180,mark="",system="АИ")
+desk6=insert(desk,at=(X+2*Step,Y+710,0),rotation=180,mark="",system="АИ")
+chair1=insert(seat,at=(X+0*Step,Y-730,0),rotation=0,mark="",system="АИ")
+chair2=insert(seat,at=(X+1*Step,Y-730,0),rotation=0,mark="",system="АИ")
+chair3=insert(seat,at=(X+2*Step,Y-730,0),rotation=0,mark="",system="АИ")
+chair4=insert(seat,at=(X+0*Step,Y+1440,0),rotation=180,mark="",system="АИ")
+chair5=insert(seat,at=(X+1*Step,Y+1440,0),rotation=180,mark="",system="АИ")
+chair6=insert(seat,at=(X+2*Step,Y+1440,0),rotation=180,mark="",system="АИ")
+round1=insert(round,at=(M,N,0),rotation=0,mark="",system="АИ")
+roundA=insert(seat,at=(M-920,N,0),rotation=270,mark="",system="АИ")
+roundB=insert(seat,at=(M+920,N,0),rotation=90,mark="",system="АИ")
+roundC=insert(seat,at=(M,N-920,0),rotation=0,mark="",system="АИ")
+roundD=insert(seat,at=(M,N+920,0),rotation=180,mark="",system="АИ")
+shelf1=insert(shelf,at=(3200,270,0),rotation=0,mark="",system="АИ")
+shelf2=insert(shelf,at=(4410,270,0),rotation=0,mark="",system="АИ")
+shelf3=insert(shelf,at=(5620,270,0),rotation=0,mark="",system="АИ")
+tree1=insert(plant,at=(480,6190,0),rotation=20,mark="",system="АИ")
+tree2=insert(plant,at=(9280,6190,0),rotation=0,mark="",system="АИ")
+tree3=insert(plant,at=(9280,520,0),rotation=95,mark="",system="АИ")
+screen=insert(Ширма,at=(5810,N,825),rotation=0,mark="",system="АИ")
+
+p=plan(level=L,cut=1200,title="План расстановки мебели")
+   | systems("АИ") | dimensions("overall")
+   | measure("x",(0,D+200),(X-700,Y+1060),at=D+820)
+   | measure("x",(X-700,Y+1060),(X+2*Step+700,Y+1060),at=D+820)
+   | measure("x",(X+2*Step+700,Y+1060),(W,D+200),at=D+820)
+   | measure("y",(W+200,0),(roundB.at.x+238,N),at=W+850)
+   | measure("y",(roundB.at.x+238,N),(W+200,D),at=W+850)
+   | note("Рабочая зона",at=(X+Step,2320),height=3.1,layer="accent")
+   | note("6 мест",at=(X+Step,2020),height=2.3)
+   | note("Переговорная зона",at=(M,2320),height=3.1,layer="accent")
+   | note("4 места",at=(M,2020),height=2.3)
+   | leader("Хранение",from=(4950,350),at=(5630,995),layer="text")
+
+work=detail(title="Рабочее место",scale=20)
+   | place(desk,at=(0,0)) | place(seat,at=(0,-730))
+   | measure("x",(-700,350),(700,350),at=595)
+   | measure("y",(700,-350),(700,350),at=960)
+   | leader("Ввод кабеля",from=(-555,211),at=(-860,96),side="left",layer="accent")
+   | leader("Кресло",from=(260,-715),at=(565,-815),layer="accent")
+list=schedule("blocks",system="АИ",title="Ведомость мебели")
+s1=sheet("A3",scale=50,views=[p,work,list],title="Студия   /   Интерьер")
+a1=verify(room1.area,equals=66.64,unit="m2",source="п. 1, площадь студии")
+a2=verify(count(block=desk),equals=6,unit="pcs",source="п. 2, рабочие места")
+a3=verify(count(block=seat),equals=10,unit="pcs",source="п. 2, все кресла")
+a4=verify(count(block=round),equals=1,unit="pcs",source="п. 2, стол переговоров")
+a5=verify(count(name="work",sheet=s1),equals=1,unit="pcs",source="п. 3, узел на листе")
+a6=verify(count(name="list",sheet=s1),equals=1,unit="pcs",source="п. 4, ведомость")
+a7=verify(p.scale,equals=50,unit="ratio",source="п. 1, масштаб плана")
+a8=verify(work.scale,equals=20,unit="ratio",source="п. 3, масштаб узла")
+a9=verify(desk.width,equals=1400,unit="mm",source="п. 3, фактическая ширина стола в библиотеке")
+a10=verify(desk.depth,equals=700,unit="mm",source="п. 3, фактическая глубина стола в библиотеке")
+r1=review("Состав и привязки мебели",source="пп. 2 и 4",target=s1,status="checked",stamp="10a59158386be68d",note="На плане шесть рабочих мест и четыре места у стола. В ведомости 24 предмета. Увеличенный узел показывает стол и кресло отдельно.")
+r2=review("Стены, окна, вход и ширма",source="п. 5",target=s1,status="assumption",note="Для учебного примера приняты стены 200 мм, два северных окна и вход с юга. Зоны разделены передвижной ширмой.")

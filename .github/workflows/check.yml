@@ -1,0 +1,21 @@
+name: Rust and MCP
+on: [push, pull_request]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+      - run: cargo test --workspace --locked
+      - run: cargo build --locked -p cadbereit
+      - run: ./target/debug/cadbereit doctor
+      - run: ./target/debug/cadbereit issue examples/room.ap --dir run/room
+      - run: python3 tests/stdio.py ./target/debug/cadbereit
+      - run: python3 tests/selection.py ./target/debug/cadbereit
+      - run: python3 tests/language.py ./target/debug/cadbereit

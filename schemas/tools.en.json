@@ -1,0 +1,204 @@
+[
+  {
+    "name": "eval",
+    "description": "CADBereit. Create or edit a drawing. Supply exactly one of code (a CADBereit script) or source (a path to an .ap or .aproj file). To edit the title block, use fill(\"job\",code=\"EX-01\"). Use edit to change object parameters and replace_text for exact matches in a single field. Pass expect_rev to prevent stale edits.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "style": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Path to a JSON style profile inside the project root."
+        },
+        "code": {
+          "type": "string",
+          "minLength": 1
+        },
+        "source": {
+          "type": "string",
+          "minLength": 1
+        },
+        "strict": {
+          "type": "boolean",
+          "default": true
+        },
+        "dry_run": {
+          "type": "boolean",
+          "default": false
+        },
+        "expect_rev": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "out": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "maxItems": 16,
+          "uniqueItems": true
+        },
+        "view": {
+          "type": "string",
+          "minLength": 1
+        },
+        "crop": {
+          "type": "array",
+          "minItems": 4,
+          "maxItems": 4,
+          "items": {
+            "type": "number"
+          }
+        },
+        "pixels": {
+          "type": "integer",
+          "minimum": 64,
+          "maximum": 6000
+        }
+      },
+      "required": [],
+      "additionalProperties": false,
+      "oneOf": [
+        {
+          "required": [
+            "code"
+          ]
+        },
+        {
+          "required": [
+            "source"
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "name": "inspect",
+    "description": "CADBereit. Start with topic=environment, guide, workflow, sample or overview. For title blocks use topic=album, topic=continuation, topic=paper, query=templates and query=sheets. Use query=layers to list layers and entities(...) to find entities by layer, type, text or attributes. Pass drawing to inspect a DXF or DWG. See topic=selection. To search blocks, supply library, part of the name in query and a starting offset.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "drawing": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Read a DXF or DWG inside the project root without loading it into the project. Use layers or entities(...)."
+        },
+        "library": {
+          "type": "string",
+          "description": "Use builtin or a path to a DXF or DWG inside the project root. Returns up to 12 blocks and a PNG preview.",
+          "minLength": 1
+        },
+        "offset": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "view": {
+          "type": "string",
+          "minLength": 1
+        },
+        "query": {
+          "type": "string",
+          "minLength": 1
+        },
+        "lint": {
+          "type": "boolean"
+        },
+        "topic": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "tx",
+    "description": "CADBereit. Save a checkpoint, roll back to it, undo an edit or reset the project.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "action": {
+          "type": "string",
+          "enum": [
+            "checkpoint",
+            "rollback",
+            "undo",
+            "reset"
+          ]
+        },
+        "tag": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "action"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "export",
+    "description": "CADBereit. Supply exactly one of paths (individual files) or bundle (a new output directory). Export the current revision as DXF, DWG with an installed adapter, PDF, PNG or a project file.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "paths": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "maxItems": 16,
+          "uniqueItems": true,
+          "minItems": 1
+        },
+        "view": {
+          "type": "string",
+          "minLength": 1
+        },
+        "expect_rev": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "crop": {
+          "type": "array",
+          "minItems": 4,
+          "maxItems": 4,
+          "items": {
+            "type": "number"
+          }
+        },
+        "pixels": {
+          "type": "integer",
+          "minimum": 64,
+          "maximum": 6000
+        },
+        "bundle": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [],
+      "additionalProperties": false,
+      "oneOf": [
+        {
+          "required": [
+            "paths"
+          ]
+        },
+        {
+          "required": [
+            "bundle"
+          ]
+        }
+      ]
+    }
+  }
+]

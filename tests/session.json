@@ -1,0 +1,13 @@
+[
+  {"name":"eval","arguments":{"source":"examples/room.ap","out":["out/v1.dxf","out/v1.pdf","out/v1.png"]}},
+  {"name":"tx","arguments":{"action":"checkpoint","tag":"base"}},
+  {"name":"eval","arguments":{"code":"set W = 7200","expect_rev":1,"dry_run":true}},
+  {"name":"eval","arguments":{"code":"set W = 7200","expect_rev":1,"out":["out/v2.dxf","out/v2.png"]}},
+  {"name":"inspect","arguments":{"id":"room1","query":"area"}},
+  {"name":"inspect","arguments":{"view":"a1","query":"cut_intervals"}},
+  {"name":"eval","arguments":{"code":"set B = 1100\nset S = 1700","expect_rev":2}},
+  {"name":"inspect","arguments":{"lint":true}},
+  {"name":"export","arguments":{"paths":["out/v2.pdf","out/v2.aproj","out/v2.json"],"expect_rev":2}},
+  {"name":"tx","arguments":{"action":"rollback","tag":"base"}},
+  {"name":"inspect","arguments":{"id":"room1","query":"area"}}
+]

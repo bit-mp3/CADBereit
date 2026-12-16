@@ -1,0 +1,14 @@
+# Direct imports of the CAD engine and CADBereit's paper/plot adapters.
+# Tested with CPython 3.13 x64. NumPy requires Python 3.12 or newer.
+anyio==4.16.0
+ezdxf==1.4.5
+fastmcp==3.4.11
+jsonschema==4.26.0
+matplotlib==3.11.2
+mcp==1.30.0
+numpy==2.5.4
+openpyxl==3.1.5
+pillow==13.0.0
+pydantic==2.14.2
+pypdf==6.21.4
+pywin32==312

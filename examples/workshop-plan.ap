@@ -1,0 +1,32 @@
+# Основа для tools/spds_examples.py workshop
+units("mm")
+param W = 10400
+param Xwash = 6140
+param Ywash = 2480
+param CutWall = 140
+L0 = level(z=0)
+r = rect((0,0),(W,7300))
+w = wall_ring(r,base=L0,height=3400,thickness=200)
+entry = door(w.south,left_x=1600,width=1000,height=2200,sill=0,mark="Д-01")
+n1 = window(w.north,center_x=2700,width=2300,sill=900,height=1650,mark="ОК-01")
+n2 = window(w.north,center_x=W-2700,width=2300,sill=900,height=1650,mark="ОК-02")
+
+# Архитектура
+floor = slab(outer(w),z0=-200,z1=0)
+roof = slab(outer(w),z0=3400,z1=3600)
+wash_west = wall((Xwash,0),(Xwash,Ywash),thickness=CutWall,base=L0,height=3400)
+wash_north = wall((Xwash,Ywash),(W,Ywash),thickness=CutWall,base=L0,height=3400)
+wcdoor = door(wash_west,offset=680,width=900,height=2100,swing="out",mark="Д-02")
+arch = plan(level=L0,cut=1200,title="План мастерской") | labels("openings") | dimensions("overall","inside","openings")
+   | measure("x", (Xwash+CutWall/2,Ywash+CutWall/2), (W,Ywash+CutWall/2), at=3200)
+   | measure("y", (W+200,0), (W+200,Ywash-CutWall/2), at=W+1030)
+cut = section(x=2590,look="west",mark="А-А") | elevations("all")
+vp = plan(level=L0,cut=1200,traces="no",title="Вентиляция")
+hp = plan(level=L0,cut=1200,traces="no",title="Отопление")
+sp = plan(level=L0,cut=1200,traces="no",title="Канализация")
+s01 = sheet("A3",scale=75,views=[arch,cut],title="План и разрез")
+s02 = sheet("A3",scale=50,views=[vp],title="Вентиляция")
+s03 = sheet("A3",scale=50,views=[hp],title="Отопление")
+s04 = sheet("A3",scale=50,views=[sp],title="Канализация")
+v01 = verify(count(type="sheet"),equals=4,unit="pcs",source="Комплект А3")
+v02 = verify(count(type="axonometry"),equals=0,unit="pcs",source="Только планы и разрез")

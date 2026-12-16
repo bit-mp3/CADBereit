@@ -1,0 +1,269 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "CADBereit local CAD API",
+    "version": "0.1.0",
+    "description": "Single-operator local service. All CAD paths are relative to the chosen workspace. Input in mm."
+  },
+  "servers": [
+    {
+      "url": "http://127.0.0.1:8765"
+    }
+  ],
+  "components": {
+    "securitySchemes": {
+      "LocalKey": {
+        "type": "http",
+        "scheme": "bearer",
+        "description": "Local CADBEREIT_TOKEN value, 64 hex digits. Keep this secret."
+      }
+    }
+  },
+  "security": [
+    {
+      "LocalKey": []
+    }
+  ],
+  "paths": {
+    "/v1/tools": {
+      "get": {
+        "operationId": "listCADBereitTools",
+        "description": "Read JSON schemas for eval, inspect, tx and export.",
+        "responses": {
+          "200": {
+            "description": "CADBereit JSON result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Provide the local bearer key"
+          }
+        }
+      }
+    },
+    "/v1/issue": {
+      "post": {
+        "operationId": "issueDrawingSet",
+        "description": "Compile a single project, optionally edit it, check it and write a new drawing set. Specify exactly one of source or code.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "source": {
+                    "type": "string",
+                    "minLength": 1,
+                    "description": "Workspace .ap or .aproj filename"
+                  },
+                  "code": {
+                    "type": "string",
+                    "minLength": 1,
+                    "description": "Complete CADBereit scenario"
+                  },
+                  "edit": {
+                    "type": "string",
+                    "minLength": 1,
+                    "description": "CADBereit edit applied before export"
+                  },
+                  "pixels": {
+                    "type": "integer",
+                    "minimum": 200,
+                    "maximum": 4000
+                  },
+                  "bundle": {
+                    "type": "string",
+                    "minLength": 1,
+                    "description": "New workspace output folder"
+                  }
+                },
+                "oneOf": [
+                  {
+                    "required": [
+                      "source"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "code"
+                    ]
+                  }
+                ],
+                "required": [
+                  "bundle"
+                ],
+                "additionalProperties": false
+              },
+              "example": {
+                "source": "examples/room.ap",
+                "edit": "set W=7200",
+                "bundle": "issue/http01",
+                "pixels": 1600
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "CADBereit JSON result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request"
+          },
+          "401": {
+            "description": "Provide the local bearer key"
+          },
+          "403": {
+            "description": "The request must originate on the loopback interface"
+          },
+          "413": {
+            "description": "Request exceeds 1 MiB"
+          },
+          "422": {
+            "description": "Operation failed. Inspect the error, phase, results and files.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Local session limit reached"
+          }
+        }
+      }
+    },
+    "/v1/run": {
+      "post": {
+        "operationId": "runCADBereitTools",
+        "description": "Run ordered tools in a fresh process. Stop at first error. Completed writes remain on disk. Inspect the returned file statuses.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "calls": {
+                    "type": "array",
+                    "minItems": 1,
+                    "maxItems": 32,
+                    "items": {
+                      "type": "object",
+                      "required": [
+                        "name",
+                        "arguments"
+                      ],
+                      "additionalProperties": false,
+                      "properties": {
+                        "name": {
+                          "type": "string",
+                          "enum": [
+                            "eval",
+                            "export",
+                            "inspect",
+                            "tx"
+                          ]
+                        },
+                        "arguments": {
+                          "type": "object",
+                          "additionalProperties": true,
+                          "description": "Use the schema returned by /v1/tools for this tool."
+                        }
+                      }
+                    }
+                  }
+                },
+                "required": [
+                  "calls"
+                ],
+                "additionalProperties": false
+              },
+              "example": {
+                "calls": [
+                  {
+                    "name": "eval",
+                    "arguments": {
+                      "source": "examples/room.ap"
+                    }
+                  },
+                  {
+                    "name": "eval",
+                    "arguments": {
+                      "code": "set W=7200",
+                      "expect_rev": 1
+                    }
+                  },
+                  {
+                    "name": "inspect",
+                    "arguments": {
+                      "id": "room1",
+                      "query": "area"
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "CADBereit JSON result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request"
+          },
+          "401": {
+            "description": "Provide the local bearer key"
+          },
+          "403": {
+            "description": "The request must originate on the loopback interface"
+          },
+          "413": {
+            "description": "Request exceeds 1 MiB"
+          },
+          "422": {
+            "description": "Operation failed. Inspect the error, phase, results and files.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Local session limit reached"
+          }
+        }
+      }
+    }
+  }
+}

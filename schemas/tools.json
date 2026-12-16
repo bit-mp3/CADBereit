@@ -1,0 +1,204 @@
+[
+  {
+    "name": "eval",
+    "description": "CADBereit. Создать или исправить чертёж. Укажите ровно один из code (сценарий CADBereit) и source (путь к .ap или .aproj). Для правки штампа можно передать fill(\"job\",code=\"УЧ-01\"). Команда edit меняет параметры объекта, replace_text меняет точные совпадения в одном поле. Поле expect_rev защищает правку.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "style": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Путь к профилю оформления JSON внутри корня"
+        },
+        "code": {
+          "type": "string",
+          "minLength": 1
+        },
+        "source": {
+          "type": "string",
+          "minLength": 1
+        },
+        "strict": {
+          "type": "boolean",
+          "default": true
+        },
+        "dry_run": {
+          "type": "boolean",
+          "default": false
+        },
+        "expect_rev": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "out": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "maxItems": 16,
+          "uniqueItems": true
+        },
+        "view": {
+          "type": "string",
+          "minLength": 1
+        },
+        "crop": {
+          "type": "array",
+          "minItems": 4,
+          "maxItems": 4,
+          "items": {
+            "type": "number"
+          }
+        },
+        "pixels": {
+          "type": "integer",
+          "minimum": 64,
+          "maximum": 6000
+        }
+      },
+      "required": [],
+      "additionalProperties": false,
+      "oneOf": [
+        {
+          "required": [
+            "code"
+          ]
+        },
+        {
+          "required": [
+            "source"
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "name": "inspect",
+    "description": "CADBereit. Начните с topic=environment, guide, workflow, sample или overview. Для штампов используйте topic=album, topic=continuation, topic=paper, query=templates и query=sheets. Запрос layers показывает слои, entities(...) ищет объекты по слою, типу, тексту и атрибутам. Передайте drawing для чтения DXF или DWG. См. topic=selection. Для подбора блоков передайте library, часть названия в query и смещение offset.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "drawing": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Чтение DXF или DWG без загрузки в проект. Путь внутри корня. Запросы layers и entities(...)."
+        },
+        "library": {
+          "type": "string",
+          "description": "builtin или путь к DXF либо DWG внутри корня. В ответе до 12 блоков и PNG.",
+          "minLength": 1
+        },
+        "offset": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "view": {
+          "type": "string",
+          "minLength": 1
+        },
+        "query": {
+          "type": "string",
+          "minLength": 1
+        },
+        "lint": {
+          "type": "boolean"
+        },
+        "topic": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "tx",
+    "description": "CADBereit. Сохранить снимок, откатить, отменить правку или очистить проект.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "action": {
+          "type": "string",
+          "enum": [
+            "checkpoint",
+            "rollback",
+            "undo",
+            "reset"
+          ]
+        },
+        "tag": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "action"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "export",
+    "description": "CADBereit. Укажите ровно один из paths (файлы) и bundle (новый каталог комплекта). Выгрузка текущей ревизии в DXF, DWG при наличии адаптера, PDF, PNG и проект.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "paths": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "maxItems": 16,
+          "uniqueItems": true,
+          "minItems": 1
+        },
+        "view": {
+          "type": "string",
+          "minLength": 1
+        },
+        "expect_rev": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "crop": {
+          "type": "array",
+          "minItems": 4,
+          "maxItems": 4,
+          "items": {
+            "type": "number"
+          }
+        },
+        "pixels": {
+          "type": "integer",
+          "minimum": 64,
+          "maximum": 6000
+        },
+        "bundle": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [],
+      "additionalProperties": false,
+      "oneOf": [
+        {
+          "required": [
+            "paths"
+          ]
+        },
+        {
+          "required": [
+            "bundle"
+          ]
+        }
+      ]
+    }
+  }
+]
