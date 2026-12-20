@@ -35,7 +35,7 @@ def process(folder,*options):
         assert r["protocolVersion"]=="2025-11-25"
         call("notifications/initialized",notify=True)
         tools=call("tools/list")["tools"]
-        assert [x['name'] for x in tools]==['eval','inspect','tx','export']
+        assert [x['name'] for x in tools]==['eval','inspect','tx','export','revise']
         assert all(x["inputSchema"]["type"]=="object" for x in tools)
         try:
             yield tool,p

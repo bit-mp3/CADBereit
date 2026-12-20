@@ -274,7 +274,10 @@ impl Bridge {
             for tool in tools {
                 let name = tool["name"].as_str().ok_or_else(|| broken("имя команды"))?;
                 if engine.has(name)
-                    || matches!(name, "eval" | "inspect" | "tx" | "export" | "autocad")
+                    || matches!(
+                        name,
+                        "eval" | "inspect" | "tx" | "export" | "revise" | "autocad"
+                    )
                 {
                     return Err(broken("конфликт команд"));
                 }

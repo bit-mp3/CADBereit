@@ -2,6 +2,22 @@
 
 [Руководство на русском](README-RU.md)
 
+## Open the editor
+
+Extract the entire archive and run **`CADBereit.exe --en`** or double-click **`Studio-EN.cmd`**. The EXE closes its local server automatically after the last tab closes. The command script displays the local address and diagnostic messages.
+
+Select a circle in the sample and press **R** to preview a row, grid or circular array. Press **L** in model space to draw. Use **B** for a local block and **X** or **Y** for dimensions. Launch `Studio-AutoCAD-EN.cmd` with AutoCAD installed to save a DWG copy. See the [revision example and MCP workflow](../../docs/REVISIONS.md#english).
+
+Press **Shift+N** or choose Create and Floor plan. Adjust the partitions and openings, return to the model and build it. Select Export and Full drawing set ZIP for three sheets, model files, schedules and checksums. Studio indicates if the DWG adapter is unavailable and supplies the DXF package.
+
+Press N for a blank sketch, V to select objects by window and K to make a block. Press B for the block library and E to modify a single item. Save APROJ to resume editing, DWG for AutoCAD and PDF for sheet review.
+
+With AutoCAD installed, use **`Studio-AutoCAD-EN.cmd`** to save selected changes in a copy of an existing trusted DWG. Run `Studio-EN.cmd --check` to verify the viewer engine without opening the browser.
+
+[Studio guide](../../docs/STUDIO.md#english) · [Drawing review and tables](../../docs/REFERENCE.md#english-quick-reference)
+
+## Connect an agent
+
 CADBereit turns a project script into plans, sections, dimensions and drawing sheets. Run it from PowerShell or connect a local MCP client. The drawing engine works offline. Your chosen AI client reads the files you attach and supplies the AI service.
 
 ## Choose a language and start
@@ -92,7 +108,7 @@ Try this request in your client.
 
 The included COM adapter supports targeted edits through ObjectDBX, reopening the copy for verification, layout selection and view controls. Start full AutoCAD for Windows. In the PowerShell session above, run `& $ap autocad status`, then `& $ap autocad help`. Keep the original DWG and apply changes to a new copy. Use a separate COM session for each drawing in a batch.
 
-To expose this adapter over MCP, add `--autocad` to the server arguments for a trusted client. This grants access to the active AutoCAD drawing even outside the working folder. See the [AutoCAD commands and access limits](docs/AUTOCAD-EDIT.md) in Russian.
+To expose this adapter over MCP, add `--autocad` to the server arguments for a trusted client. This grants access to the active AutoCAD drawing even outside the working folder. See the [AutoCAD commands and access limits](../../docs/AUTOCAD-EDIT.md) in Russian.
 
 The `autocad sheets` command can place and verify form 3 frames on prepared paper layouts, fill `AP_STAMP_F3` attributes, continue sheet numbering and print selected sheets to one PDF. This requires full AutoCAD, the `GOST2304A.ttf` font and Python with pywin32. Printing also requires pypdf.
 
@@ -108,12 +124,12 @@ $env:CADBEREIT_LANG = 'en'
 
 The installer creates a separate Python environment. It uses PyPI unless you pass `-Wheelhouse` with a trusted local folder containing all required wheels. `-Remember` saves the interpreter path inside the extracted installation. Open `WorkspaceCAD-EN` in your client.
 
-With `--cad`, the client can search, describe and invoke commands. Use `--cad-full` in the MCP launch arguments to list each command separately. The default engine works with DXF through ezdxf. Adding `--cad-com` gives a trusted client control of a running AutoCAD session. Check `system_capabilities` for the current engine before you rely on a command. See the [CAD reference](docs/CAD.md) in Russian.
+With `--cad`, the client can search, describe and invoke commands. Use `--cad-full` in the MCP launch arguments to list each command separately. The default engine works with DXF through ezdxf. Adding `--cad-com` gives a trusted client control of a running AutoCAD session. Check `system_capabilities` for the current engine before you rely on a command. See the [CAD reference](../../docs/CAD.md) in Russian.
 
 ## Support and licensing
 
 All CADBereit features are free. Contributions to development are voluntary. AutoCAD and external AI services have their own terms.
 
-The license for CADBereit's own code has yet to be selected. See the [third-party notices](docs/THIRD_PARTY.md) for bundled components. File checksums are listed in `SHA256SUMS`.
+The license for CADBereit's own code has yet to be selected. See the [third-party notices](../../docs/THIRD_PARTY.md) for bundled components. File checksums are listed in `SHA256SUMS`.
 
-Further reading in Russian includes the [project language](docs/LANGUAGE.md), [sheets and title blocks](docs/SHEETS.md) and [agent workflow](docs/AGENT.md).
+Further reading in Russian includes the [project language](../../docs/LANGUAGE.md), [sheets and title blocks](../../docs/SHEETS.md) and [agent workflow](../../docs/AGENT.md).

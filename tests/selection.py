@@ -55,10 +55,27 @@ def test(exe, base, dwg):
     assert inspect(model,'entities(text="ОК-12")')["total"]==0
     def digest(p):
         return hashlib.sha256((work/p).read_bytes()).digest()
+    profile = {"version":1,"rules":[
+        {"category":"annotations","layer":"a-dims"},
+        {"category":"dimensions","layer":"A-DIMS","type":"dimension"},
+        {"category":"openings","block":mark["block"]},
+    ]}
+    (work/"role-rules.json").write_text(json.dumps(profile), encoding="utf-8")
+    classified='classify(profile="role-rules.json",category="dimensions",limit=1)'
     for ext in (["dxf","dwg"] if dwg else ["dxf"]):
         path = "rev2/model."+ext
         before = digest(path)
         matches = inspect(path,dimensions)
+        found=inspect(path,classified)
+        assert found["total"]>1 and found["next"]==1
+        assert found["category_counts"]["dimensions"]==found["total"]
+        assert found["category_counts"]["unclassified"]>0
+        assert found["entities"][0]["category"]=="dimensions"
+        assert found["entities"][0]["layout"]=="Model"
+        further=inspect(path,classified[:-1]+',offset=1)')
+        assert found["entities"][0]["handle"]!=further["entities"][0]["handle"]
+        invalid=cli("inspect",path,"--query",'classify(profile="../role-rules.json")',ok=False)
+        assert invalid["error"]["code"]=="PATH_DENIED"
         assert matches["total"]==10
         assert {e["measurement"] for e in matches["entities"]} >= {6000,4000,1800,900}
         assert inspect(path,'entities(text="Студия")')["entities"][0]["sources"]==["room1"]
@@ -75,6 +92,13 @@ def test(exe, base, dwg):
         a = call("inspect",query='entities(type="DIMENSION",limit=4)')
         b = call("inspect",query=f'entities(type="DIMENSION",limit=6,offset={a["next"]})')
         assert b["next"] is None and a["entities"]+b["entities"]==first["entities"]
+        listed=call("inspect",drawing="rev2/model.dxf",query=classified)
+        assert listed["category_counts"]["dimensions"]==listed["total"]
+        profile["rules"].append({"category":"other","layer":"A-DIMS","type":"DIMENSION"})
+        (work/"role-rules.json").write_text(json.dumps(profile),encoding="utf-8")
+        ambiguous=call("inspect",drawing="rev2/model.dxf",query=classified.replace("dimensions","ambiguous"))
+        assert ambiguous["total"]==listed["total"]
+        assert ambiguous["entities"][0]["category"]=="ambiguous"
         trial = call("eval",code=change,dry_run=True,expect_rev=rev)
         assert not trial["committed"]
         call("eval",code=change.replace("expect=1","expect=3"),error="REPLACE_COUNT")

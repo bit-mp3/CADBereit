@@ -1,6 +1,5 @@
 use cadbereit_engine::project::*;
 use serde_json::json;
-#[cfg(feature = "share")]
 const WORK: &str = include_str!("../../../agents/share/workshop.ap");
 #[test]
 fn locate_break() {

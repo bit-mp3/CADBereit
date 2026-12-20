@@ -12,6 +12,9 @@ pub struct Table {
 }
 pub fn table(m: &Model, v: &View) -> Result<Table> {
     let sys = |s: &str| v.has("systems", s);
+    let en = m.language == Language::En;
+    let word = |ru: &'static str, english: &'static str| if en { english } else { ru };
+    let dim_text = |n| m.language.dimension(n);
     let mut rows = vec![];
     let (columns, units) = match v.mark.as_str() {
         "blocks" => {
@@ -50,14 +53,14 @@ pub fn table(m: &Model, v: &View) -> Result<Table> {
             {
                 let b = &m.services.blocks[&a.block];
                 let kind = match b.symbol.as_str() {
-                    "diffuser" => "Диффузор",
-                    "ahu" => "Приточная установка",
-                    "damper" => "Клапан",
-                    "silencer" => "Шумоглушитель",
-                    "drain" => "Трап",
-                    "riser" => "Стояк",
-                    "fan" => "Вентилятор",
-                    "valve" => "Вентиль",
+                    "diffuser" => word("Диффузор", "Diffuser"),
+                    "ahu" => word("Приточная установка", "Air handling unit"),
+                    "damper" => word("Клапан", "Damper"),
+                    "silencer" => word("Шумоглушитель", "Silencer"),
+                    "drain" => word("Трап", "Floor drain"),
+                    "riser" => word("Стояк", "Riser"),
+                    "fan" => word("Вентилятор", "Fan"),
+                    "valve" => word("Вентиль", "Valve"),
                     _ => &b.id,
                 };
                 rows.push([
@@ -81,16 +84,20 @@ pub fn table(m: &Model, v: &View) -> Result<Table> {
                 .filter(|r| r.kind == "duct" && sys(&r.system) && !r.id.starts_with('_'))
             {
                 let (flow, speed) = match &r.air {
-                    None => ("нет данных".to_owned(), "нет данных".to_owned()),
+                    None => (
+                        word("нет данных", "N/A").to_owned(),
+                        word("нет данных", "N/A").to_owned(),
+                    ),
                     Some(a) => (
-                        format!("{:.3}", a.flow_m3h)
-                            .trim_end_matches('0')
-                            .trim_end_matches('.')
-                            .replace('.', ","),
+                        m.language.decimal(
+                            format!("{:.3}", a.flow_m3h)
+                                .trim_end_matches('0')
+                                .trim_end_matches('.'),
+                        ),
                         if a.velocity_ms < 0.005 {
-                            "<0,005".to_owned()
+                            m.language.decimal("<0.005")
                         } else {
-                            format!("{:.2}", a.velocity_ms).replace('.', ",")
+                            m.language.decimal(&format!("{:.2}", a.velocity_ms))
                         },
                     ),
                 };
@@ -122,12 +129,12 @@ pub fn table(m: &Model, v: &View) -> Result<Table> {
                 let fields: Map<_, _> = attrs.into_iter().collect();
                 let ty = fields.get("TYPE").map(String::as_str).unwrap_or("RISER");
                 let name = match ty {
-                    "DUCT" => "Участок",
-                    "TEE" => "Тройник",
-                    "ELBOW" => "Отвод 90°",
-                    "REDUCER" => "Переход",
-                    "RISER" => "Стояк",
-                    _ => "Отвод",
+                    "DUCT" => word("Участок", "Straight duct"),
+                    "TEE" => word("Тройник", "Tee"),
+                    "ELBOW" => word("Отвод 90°", "90° elbow"),
+                    "REDUCER" => word("Переход", "Transition"),
+                    "RISER" => word("Стояк", "Riser"),
+                    _ => word("Отвод", "Elbow"),
                 };
                 let size = m.services.routes[&item.id].size_label();
                 *counts.entry((name.into(), size)).or_default() += 1;
@@ -163,7 +170,7 @@ pub fn table(m: &Model, v: &View) -> Result<Table> {
                 rows.push([
                     r.number.clone(),
                     r.name.clone(),
-                    format!("{:.2}", r.area_m2).replace('.', ","),
+                    m.language.decimal(&format!("{:.2}", r.area_m2)),
                 ]);
             }
             rows.sort();
@@ -184,6 +191,32 @@ pub fn table(m: &Model, v: &View) -> Result<Table> {
             )
         }
         _ => return err("SCHEDULE", "Неизвестный вид ведомости"),
+    };
+    let (columns, units) = if en {
+        match v.mark.as_str() {
+            "rooms" => (["No.", "Room", "Area"], "Floor area in m²"),
+            "openings" => (
+                ["Mark", "Width × height", "Sill"],
+                "Dimensions from floor level, mm",
+            ),
+            "blocks" => (
+                ["Name", "Plan size", "Qty"],
+                "Plan dimensions in mm. Quantity in pieces.",
+            ),
+            "equipment" => (["Mark", "Equipment", "Size"], "Plan dimensions in mm"),
+            "ducts" => (["Fitting", "Main section", "Qty"], "Duct dimensions in mm"),
+            "airflow" => (
+                ["Run and section", "Flow, m³/h", "Speed, m/s"],
+                "Sections in mm. Velocity based on specified flow.",
+            ),
+            "pipes" => (
+                ["System", "Diameter and slope", "Length"],
+                "Diameter in mm. Length in m.",
+            ),
+            _ => return err("SCHEDULE", "Unknown schedule type"),
+        }
+    } else {
+        (columns, units)
     };
     Ok(Table {
         columns: columns.map(str::to_string),

@@ -129,23 +129,30 @@ internal static class Program
             }
         }
     }
-    static void Decode(Stream input)
+    static void Decode(Stream input, bool inspect)
     {
         // This path is enabled only by a local operator. Do not follow xrefs
         // or use paths, names or URLs embedded in a drawing as input files.
+        // The digest belongs to the exact input stream, before any conversion.
+        // The original --decode protocol for assets remains a plain DXF.
+        var digest=inspect ? System.Security.Cryptography.SHA256.HashData(input) : null;
+        input.Position=0;
         var doc=DwgReader.Read(input,new DwgReaderConfiguration{ Failsafe=false, CrcCheck=true },null);
         long total=0;
         foreach(var b in doc.BlockRecords)
         {
             total+=b.Entities.Count;
-            Check(total<=25000,"Too many DWG entities");
+            Check(total<=(inspect ? 75000 : 25000),"Too many DWG entities");
         }
         doc.Header.Version=ACadVersion.AC1032;
         using var output=new MemoryStream();
         DxfWriter.Write(output,doc,false,new DxfWriterConfiguration(),null);
         var dxf=output.ToArray();
-        Check(dxf.Length>0 && dxf.Length<=4*1024*1024,"Converted DXF exceeds 4 MiB");
-        Console.OpenStandardOutput().Write(dxf);
+        int maxMiB=inspect ? 16 : 4;
+        Check(dxf.Length>0 && dxf.Length<=maxMiB*1024*1024,"Converted DXF exceeds "+maxMiB+" MiB");
+        using var target=Console.OpenStandardOutput();
+        if(inspect) target.Write(digest);
+        target.Write(dxf);
     }
     static int Main(string[] args)
     {
@@ -156,9 +163,9 @@ internal static class Program
             Console.OpenStandardInput().CopyTo(input);
             Check(input.Length>0 && input.Length<=32*1024*1024,"DXF input size");
             input.Position=0;
-            if(args.Length==1 && args[0]=="--decode")
+            if(args.Length==1 && (args[0]=="--decode" || args[0]=="--inspect"))
             {
-                Decode(input);
+                Decode(input,args[0]=="--inspect");
                 return 0;
             }
             Check(args.Length==0,"Unknown mode");

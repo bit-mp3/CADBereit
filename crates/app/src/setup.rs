@@ -12,14 +12,10 @@ pub fn guide() -> &'static str {
     )
 }
 pub const ROOM: &str = include_str!("../../../examples/room.ap");
-#[cfg(feature = "share")]
 pub const ALBUM: &str = include_str!("../../../agents/share/album.ap");
-#[cfg(feature = "share")]
 pub const CONTINUATION: &str = include_str!("../../../agents/share/continuation.ap");
 const MARKER: &str = ".cadbereit-project.json";
-#[cfg(feature = "share")]
 const WORKSHOP: &[u8] = include_bytes!("../../../agents/share/workshop.ap");
-#[cfg(feature = "share")]
 const BRIEF: &[u8] = include_bytes!("../../../agents/share/workshop-brief.md");
 
 pub fn environment(dwg: bool) -> Value {
@@ -169,11 +165,7 @@ fn settings(
 fn paper_examples() -> BTreeMap<String, String> {
     let builtin = cadbereit_engine::templates::built_in();
     let mut examples = BTreeMap::new();
-    let (main, next) = if cfg!(feature = "share") {
-        (3, 3)
-    } else {
-        (5, 6)
-    };
+    let (main, next) = (3, 3);
     for (paper, dims) in builtin["paper_mm"].as_object().unwrap() {
         let path = format!("templates/paper/{}.ap", paper.replace(' ', "-"));
         let orientation = if paper == "A4" {
@@ -184,11 +176,7 @@ fn paper_examples() -> BTreeMap<String, String> {
         // Small formats cannot fit a title block even in landscape orientation.
         let small = dims[1].as_f64().unwrap() < 210.;
         // A5 cannot fit the full approval column on sheet one.
-        let (main, next) = if cfg!(feature = "share") && paper == "A5" {
-            (1, 2)
-        } else {
-            (main, next)
-        };
+        let (main, next) = if paper == "A5" { (1, 2) } else { (main, next) };
         let src = if small {
             format!(
                 "units(\"mm\")\nmain=sheet(\"{paper}\",orientation=\"landscape\",scale=1,views=[],form=0,caption=0)\n"
@@ -273,7 +261,6 @@ fn templates(entries: &mut Entries) {
         include_bytes!("../../../styles/en-arch.json").to_vec(),
     );
     macro_rules! seed {($($file:literal),*) => { $(entries.insert(concat!("examples/",$file),include_bytes!(concat!("../../../examples/",$file)).to_vec());)* }; }
-    #[cfg(feature = "share")]
     entries.insert(
         "examples/studio.ap",
         include_bytes!("../../../agents/share/studio.ap").to_vec(),
@@ -422,7 +409,7 @@ mod tests {
         let catalog = cadbereit_engine::templates::built_in();
         let paths = paper_examples();
         assert_eq!(catalog["paper_mm"].as_object().unwrap().len(), paths.len());
-        let next = if cfg!(feature = "share") { 2 } else { 6 };
+        let next = 2;
         for (path, code) in paths {
             let paper = path
                 .trim_start_matches("templates/paper/")
@@ -441,14 +428,7 @@ mod tests {
             if count == 2 {
                 let v = p.eval(r#"fill("job",code="АР-02",start="009")"#).unwrap();
                 let stamp = v.model.sheets["following"].stamp.as_ref().unwrap();
-                assert_eq!(
-                    stamp.form,
-                    if cfg!(feature = "share") && paper != "A5" {
-                        3
-                    } else {
-                        next
-                    }
-                );
+                assert_eq!(stamp.form, if paper != "A5" { 3 } else { next });
                 assert_eq!(stamp.number, "010");
             }
         }

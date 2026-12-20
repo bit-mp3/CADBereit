@@ -1,0 +1,14 @@
+[
+  {"op":"polyline","layer":"Contour","closed":true,"points":[[510,70],[670,70],[670,190],[510,190]]},
+  {"op":"insert","layer":"Contour","block":"COUNTERBORE","at":[530,90]},
+  {"op":"insert","layer":"Contour","block":"COUNTERBORE","at":[650,90]},
+  {"op":"insert","layer":"Contour","block":"COUNTERBORE","at":[530,170]},
+  {"op":"insert","layer":"Contour","block":"COUNTERBORE","at":[650,170]},
+  {"op":"circle","layer":"Bores","center":[590,130],"radius":28},
+  {"op":"line","layer":"Axes","start":[500,130],"end":[680,130]},
+  {"op":"line","layer":"Axes","start":[590,60],"end":[590,200]},
+  {"op":"dimension","height":6.5,"layer":"Dims","axis":"x","start":[510,70],"end":[670,70],"at":[590,46]},
+  {"op":"dimension","height":6.5,"layer":"Dims","axis":"y","start":[670,70],"end":[670,190],"at":[706,130]},
+  {"op":"dimension","height":6.5,"layer":"Dims","axis":"x","start":[530,170],"end":[650,170],"at":[590,212]},
+  {"op":"dimension","height":6.5,"layer":"Dims","axis":"y","start":[650,90],"end":[650,170],"at":[691,130]}
+]

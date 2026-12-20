@@ -12,7 +12,6 @@ use crate::{
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use std::collections::{BTreeMap as Map, BTreeSet};
-#[cfg(feature = "share")]
 pub const BUILTIN: &str = include_str!("../../../assets/frames-share.json");
 pub const KEY: &str = ":cadbereit-templates";
 type Words = Map<String, String>;

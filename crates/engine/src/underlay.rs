@@ -77,8 +77,18 @@ fn parse(raw: &str, layers: &[&str]) -> Result<File> {
 }
 
 pub(crate) fn dxf_pairs(raw: &str, max_pairs: usize) -> Result<Vec<Pair<'_>>> {
+    read_pairs(raw, max_pairs, false)
+}
+
+// Attribute checks and revision comparisons need literal spaces. Existing
+// geometry and asset imports keep their previous trimming behaviour.
+pub(crate) fn inspection_pairs(raw: &str, max_pairs: usize) -> Result<Vec<Pair<'_>>> {
+    read_pairs(raw, max_pairs, true)
+}
+fn read_pairs(raw: &str, max_pairs: usize, keep_text: bool) -> Result<Vec<Pair<'_>>> {
     let mut it = raw.trim_start_matches('\u{feff}').lines();
     let mut pairs = vec![];
+    let mut text_record = false;
     while let Some(k) = it.next() {
         if k.trim().is_empty() {
             continue;
@@ -89,8 +99,15 @@ pub(crate) fn dxf_pairs(raw: &str, max_pairs: usize) -> Result<Vec<Pair<'_>>> {
             .map_err(|_| Error::new("DXF_FORMAT", "Ожидался текстовый DXF"))?;
         let v = it
             .next()
-            .ok_or_else(|| Error::new("DXF_FORMAT", "Незавершённая пара"))?
-            .trim();
+            .ok_or_else(|| Error::new("DXF_FORMAT", "Незавершённая пара"))?;
+        let v = if keep_text && text_record && matches!(k, 1 | 3) {
+            v
+        } else {
+            v.trim()
+        };
+        if k == 0 {
+            text_record = matches!(v, "TEXT" | "MTEXT" | "ATTRIB" | "ATTDEF" | "DIMENSION");
+        }
         if v.len() > 16384 || v.chars().any(|c| c.is_control()) || pairs.len() >= max_pairs {
             return err("LIMIT", "Размер или символы DXF");
         }

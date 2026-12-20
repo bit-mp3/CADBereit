@@ -1,0 +1,418 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>CADBereit Studio</title>
+  <link rel="icon" href="/logo.svg">
+  <link rel="stylesheet" href="/ui.css">
+  <script type="module" src="/app.mjs"></script>
+</head>
+<body>
+  <header>
+    <div class="brand"><img src="/logo.svg" alt="" width="32" height="35"><h1>CADBereit</h1></div>
+    <div class="file"><i data-icon="sheet"></i><strong id="filename">CADBereit Studio</strong><span id="example" data-t="demo" hidden></span></div>
+    <div class="actions">
+      <button id="create" data-label="create"><i data-icon="plus"></i><span data-t="create"></span></button>
+      <button id="open" class="primary" data-label="open"><i data-icon="folder"></i><span data-t="open"></span></button>
+      <button id="compare" data-label="compare"><i data-icon="compare"></i><span data-t="compare"></span></button>
+      <button id="tables" data-label="reports"><i data-icon="table"></i><span data-t="reports"></span></button>
+      <div class="menu-wrap">
+        <button id="export" data-label="export" aria-expanded="false" aria-controls="downloads"><i data-icon="download"></i><span data-t="export"></span><i data-icon="down"></i></button>
+        <div id="downloads" class="menu" hidden>
+          <button id="nativeSave" hidden><i data-icon="check"></i><span data-t="nativeSave"></span></button>
+          <button id="revisionSave" hidden><i data-icon="edit"></i><span data-t="revisionSave"></span></button>
+          <button data-format="zip" hidden><i data-icon="archive"></i><span data-t="issueSet"></span></button>
+          <button id="save"><i data-icon="sheet"></i><span id="saveLabel"></span></button>
+          <button data-format="dwg" hidden><i data-icon="download"></i><span data-t="modelDWG"></span></button>
+          <button data-format="pdf" hidden><i data-icon="sheet"></i><span data-t="modelPDF"></span></button>
+          <button data-format="ap" hidden><i data-icon="edit"></i><span data-t="modelAP"></span></button>
+          <button data-format="aproj" hidden><i data-icon="block"></i><span data-t="modelProject"></span></button>
+          <button id="csv"><i data-icon="table"></i><span data-t="csv"></span></button>
+          <button id="report"><i data-icon="compare"></i><span data-t="report"></span></button>
+          <button id="png"><i data-icon="picture"></i><span data-t="png"></span></button>
+        </div>
+      </div>
+      <button id="language" data-label="language"><i data-icon="globe"></i><span id="languageText">EN</span></button>
+    </div>
+    <input id="source" type="file" accept=".dwg,.dxf,.ap,.aproj" hidden>
+    <input id="second" type="file" accept=".dwg,.dxf" hidden>
+  </header>
+  <main>
+    <aside id="panel" aria-label="CAD">
+      <div class="panel-top">
+        <div class="tabs">
+          <button id="layers" aria-pressed="true" data-t="layers"></button>
+          <button id="objects" aria-pressed="false" data-t="objects"></button>
+          <button id="changes" aria-pressed="false" data-t="changes" hidden></button>
+        </div>
+        <button id="hide" class="bare" data-label="collapse"><i data-icon="sidebar"></i></button>
+      </div>
+      <div class="search"><i data-icon="search"></i><input id="search" type="search" autocomplete="off" spellcheck="false" data-label="search"></div>
+      <div id="summary"></div>
+      <div id="list" class="scroll" tabindex="0" data-label="list"></div>
+      <section id="properties">
+        <div class="prop-title"><h2 data-t="properties"></h2><button class="bare" id="clear" data-label="clear" hidden><i data-icon="close"></i></button></div>
+        <div id="details" class="scroll"></div>
+      </section>
+    </aside>
+    <section id="stage" data-label="stage">
+      <canvas id="canvas" tabindex="0" data-label="canvas" aria-describedby="hint"></canvas>
+      <button id="show" class="floating" data-label="expand"><i data-icon="sidebar"></i></button>
+      <div class="tools floating" role="group" data-label="tools">
+        <button data-tool="pick" data-label="pick" aria-pressed="true"><i data-icon="pointer"></i></button>
+        <button data-tool="pan" data-label="pan" aria-pressed="false"><i data-icon="hand"></i></button>
+        <button id="addHere" data-label="addHere" aria-pressed="false" aria-controls="drawBar" hidden><i data-icon="edit"></i></button>
+        <b></b>
+        <button data-tool="distance" data-label="distance" aria-pressed="false"><i data-icon="ruler"></i></button>
+        <button data-tool="area" data-label="area" aria-pressed="false"><i data-icon="polygon"></i></button>
+        <b></b>
+        <button id="undo" data-label="undo" disabled><i data-icon="undo"></i></button>
+        <button id="redo" data-label="redo" disabled><i data-icon="redo"></i></button>
+        <b></b>
+        <button id="help" data-label="help"><i data-icon="help"></i></button>
+      </div>
+      <form class="floating" id="drawBar" hidden data-label="addHere">
+        <div class="draw-kinds" id="drawKinds" role="group" data-label="type"></div>
+        <div class="draw-options">
+          <label><span data-t="layer"></span><select id="hereLayer"></select></label>
+          <label hidden><span data-t="hereBlock"></span><select id="hereBlock"></select></label>
+          <label hidden><span data-t="text"></span><input id="hereText" maxlength="255" autocomplete="off"></label>
+          <label hidden><span data-t="hereHeight"></span><input id="hereHeight" inputmode="decimal" value="3.5" maxlength="25"></label>
+          <label hidden><span data-t="heightText"></span><input id="hereDimHeight" inputmode="decimal" maxlength="25"></label>
+          <label hidden><span data-t="scale"></span><input id="hereScale" inputmode="decimal" value="1" maxlength="25"></label>
+          <label hidden><span data-t="rotation"></span><input id="hereAngle" inputmode="decimal" value="0" maxlength="25"></label>
+        </div>
+        <div class="draw-coords">
+          <label for="herePoint" id="herePrompt" aria-live="polite"></label>
+          <input id="herePoint" spellcheck="false" autocomplete="off" maxlength="105" placeholder="X,Y  ·  @ΔX,ΔY">
+          <button type="submit" id="hereEnter" data-t="enterPoint"></button>
+          <button type="button" id="hereFinish" data-t="finishPath" hidden></button>
+          <button type="button" id="hereClosed" data-t="closeLoop" hidden></button>
+          <button type="button" id="hereBack" data-label="resetStep"><i data-icon="undo"></i></button>
+          <button type="button" id="hereExit" data-label="cancel"><i data-icon="close"></i></button>
+        </div>
+      </form>
+      <div class="zoom floating">
+        <button id="in" data-label="zoomIn"><i data-icon="plus"></i></button>
+        <button id="out" data-label="zoomOut"><i data-icon="minus"></i></button>
+        <b></b>
+        <button id="fit" data-label="fit"><i data-icon="fit"></i></button>
+      </div>
+      <div id="modes" class="floating" hidden>
+        <button id="old" data-t="before" aria-pressed="false"></button>
+        <button id="overlay" data-t="overlay" aria-pressed="true"></button>
+        <button id="current" data-t="after" aria-pressed="false"></button>
+        <button id="exitCompare" data-label="exitCompare"><i data-icon="close"></i></button>
+      </div>
+      <div class="axes" aria-hidden="true">
+        <svg width="66" height="66" viewBox="0 0 66 66"><g fill="none" stroke-width="1.5">
+          <path stroke="#80d5b1" d="M12 53V16m-4 5 4-6 4 6"/>
+          <path stroke="#ff8c80" d="M12 53H50m-6-4 6 4-6 4"/>
+          <rect stroke="#d4dfe8" fill="#1d2734" x="9" y="50" width="6" height="6"/></g>
+          <text x="8" y="10" fill="#92dfbf">Y</text><text x="55" y="57" fill="#ff9588">X</text>
+        </svg>
+      </div>
+      <div id="scale"><span></span><i></i></div>
+      <div class="measurement floating" hidden id="measurement">
+        <span id="reading" role="status"></span>
+        <button id="finish" data-t="finish" hidden></button>
+        <button id="cancel" data-label="cancel"><i data-icon="close"></i></button>
+      </div>
+      <div id="busy" hidden role="status"><i></i><span data-t="loading"></span></div>
+      <div id="toast" role="status" hidden></div>
+      <div id="drop" hidden data-t="drop"></div>
+    </section>
+  </main>
+  <footer>
+    <div class="layout"><i data-icon="layers"></i><select id="layout" data-label="layout"></select></div>
+    <span id="coords">X 0.00　 Y 0.00</span>
+    <span id="hint" data-t="hint"></span>
+    <button id="grid" data-label="grid" aria-pressed="true"><i data-icon="grid"></i><span data-t="grid"></span></button>
+    <button id="snap" data-label="snap" aria-pressed="true"><i data-icon="snap"></i><span data-t="snap"></span></button>
+    <span id="units"></span>
+  </footer>
+  <dialog id="reportBox" aria-labelledby="reportTitle">
+    <div class="dialog-heading"><h2 id="reportTitle" data-t="reports"></h2><button class="bare" data-close data-label="close"><i data-icon="close"></i></button></div>
+    <div class="tabs">
+      <button id="inventoryTab" data-t="reviewSet" aria-pressed="true" aria-controls="inventory"></button>
+      <button id="attrsTab" data-t="attrTab" aria-pressed="false" aria-controls="attributeEditor"></button>
+    </div>
+    <p id="reportStatus" role="status" hidden></p>
+    <p id="reportError" role="alert" hidden></p>
+    <section id="inventory">
+      <p data-t="setHelp"></p>
+      <div class="report-controls">
+        <button id="pickFiles"><i data-icon="folder"></i><span data-t="selectSet"></span></button>
+        <input type="file" id="inputSet" multiple hidden accept=".dwg,.dxf">
+        <select id="reportSpace" data-label="scope"><option value="model" data-t="model"></option><option value="sheets" data-t="sheetScope"></option></select>
+        <input type="search" id="filterSet" data-label="findRow" maxlength="255">
+        <label><input id="commonRows" type="checkbox"><span data-t="shared"></span></label>
+      </div>
+      <details id="setDetails"><summary id="setTitle" data-t="byFile"></summary><ul id="fileList"></ul></details>
+      <div id="reportGrid" class="report-grid" tabindex="0" data-label="reviewSet"></div>
+      <div class="report-actions">
+        <div class="pages"><button id="reportBack" data-label="firstPage">&#8592;</button><span id="reportPage"></span><button id="reportNext" data-label="nextPage">&#8594;</button></div>
+        <button class="primary" id="saveSet"><i data-icon="download"></i><span data-t="inventorySave"></span></button>
+      </div>
+      <p class="footnote" data-t="sharedHelp"></p>
+    </section>
+    <section id="attributeEditor" hidden>
+      <p id="registerFile"></p>
+      <section id="registerInputs">
+        <div class="report-controls">
+          <select id="namedBlock" data-label="selectBlock"></select>
+          <button id="getBlank" data-t="newReg"></button><button id="getRegister" data-t="oldReg"></button>
+          <button id="pickRegister"><i data-icon="folder"></i><span data-t="attrFile"></span></button>
+          <input type="file" id="inputRegister" accept=".csv" hidden>
+        </div>
+        <p data-t="attrHelp"></p>
+        <div id="changeGrid" class="report-grid" tabindex="0" data-label="preview" hidden></div>
+        <div id="registerActions" class="report-actions" hidden>
+          <button id="nativeFields" data-t="nativeSave" hidden></button>
+          <button id="checkCopy" data-t="compareCopy"></button>
+          <button id="writeCopy" class="primary"><i data-icon="download"></i><span></span></button>
+        </div>
+      </section>
+    </section>
+  </dialog>
+  <dialog id="compareBox" aria-labelledby="compareTitle">
+    <div class="dialog-heading"><h2 id="compareTitle" data-t="compareTitle"></h2><button class="bare" data-close data-label="close"><i data-icon="close"></i></button></div>
+    <p id="compareNote"></p>
+    <button id="choose" class="primary"><i data-icon="folder"></i><span data-t="choose"></span></button>
+    <button id="compareDemo"><i data-icon="compare"></i><span data-t="demoDiff"></span></button>
+  </dialog>
+  <dialog id="helpBox" aria-labelledby="helpTitle">
+    <div class="dialog-heading"><h2 id="helpTitle">CADBereit Studio</h2><button class="bare" data-close data-label="close"><i data-icon="close"></i></button></div>
+    <p data-t="helpText"></p><dl id="shortcuts"></dl><p data-t="limitNote"></p>
+    <div class="help-actions"><button id="restore"><i data-icon="sheet"></i><span data-t="restore"></span></button>
+    <button id="warnings"><i data-icon="info"></i><span data-t="warnings"></span></button></div>
+  </dialog>
+  <dialog id="issuesBox" aria-labelledby="issuesTitle">
+    <div class="dialog-heading"><h2 id="issuesTitle" data-t="warnings"></h2><button class="bare" data-close data-label="close"><i data-icon="close"></i></button></div>
+    <p id="auditInfo"></p><div id="issuesList"></div>
+    <div id="findings"></div>
+    <p data-t="limitNote"></p>
+    <button id="reviewCSV"><i data-icon="download"></i><span data-t="reviewExport"></span></button>
+  </dialog>
+  <dialog id="nativeBox" aria-labelledby="nativeTitle">
+    <div class="dialog-heading"><h2 id="nativeTitle" data-t="nativeSave"></h2></div>
+    <p id="nativeFile"></p>
+    <p data-t="nativeDetails"></p>
+    <p id="nativeProgress" role="status" hidden></p>
+    <div class="native-actions">
+      <button id="nativeCancel" data-t="cancel" autofocus></button>
+      <button id="nativeConfirm" class="primary" data-t="nativeConfirm"></button>
+    </div>
+  </dialog>
+  <dialog id="confirmBox" aria-labelledby="confirmTitle">
+    <div class="dialog-heading"><h2 id="confirmTitle" data-t="unsaved"></h2></div>
+    <p data-t="discardText"></p>
+    <form method="dialog"><button value="cancel" autofocus data-t="cancel"></button><button class="primary" value="yes" data-t="discard"></button></form>
+  </dialog>
+  <dialog id="designer" aria-labelledby="designerTitle">
+    <div class="dialog-heading"><h2 id="designerTitle" data-t="newProject"></h2><button class="bare" data-close data-label="close"><i data-icon="close"></i></button></div>
+    <div class="drawing-choices">
+      <button id="drawFloor"><i data-icon="floor"></i><span data-t="floorNew"></span></button>
+      <button id="drawSketch"><i data-icon="edit"></i><span data-t="drawSketch"></span></button>
+    </div>
+    <div class="project-controls">
+      <label for="preset" data-t="template"></label>
+      <select id="preset"><option value="plate" data-t="plate"></option><option value="room" data-t="room"></option><option value="album" data-t="album"></option><option value="custom" data-t="custom"></option></select>
+    </div>
+    <div id="params"></div>
+    <details id="titleBox" hidden><summary data-t="titleFields"></summary><div id="stamp"></div></details>
+    <label for="script" data-t="modelAP"></label>
+    <textarea id="script" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea>
+    <p id="projectNote" class="project-note" data-t="standalone"></p>
+    <p id="buildError" role="alert" hidden></p>
+    <div class="build-actions">
+      <button id="saveAp"><i data-icon="download"></i><span data-t="modelAP"></span></button>
+      <button id="build" class="primary"><i data-icon="block"></i><span data-t="build"></span></button>
+    </div>
+  </dialog>
+  <dialog id="floorDialog" aria-labelledby="floorHeading">
+    <div class="floor-bar">
+      <h2 id="floorHeading" data-t="floorHeading"></h2>
+      <button id="floorUndo" data-label="undo"><i data-icon="undo"></i></button>
+      <button id="floorRedo" data-label="redo"><i data-icon="redo"></i></button>
+      <button id="floorApply" class="primary" data-label="applySketch"><i data-icon="check"></i><span data-t="applySketch"></span></button>
+      <button id="floorExit" class="bare" data-label="close"><i data-icon="close"></i></button>
+    </div>
+    <div class="floor-body">
+      <div id="floorStage">
+        <svg id="floorPreview" role="img" data-label="floorPreview" aria-describedby="floorHint"></svg>
+        <div id="floorReadout"></div>
+        <div id="floorBrief"></div>
+      </div>
+      <div class="floor-panel">
+        <div class="floor-selection">
+          <label for="floorPick" data-t="floorSelection"></label>
+          <select id="floorPick"></select>
+        </div>
+        <div id="floorProps"></div>
+        <p id="floorError" role="alert" hidden></p>
+        <p id="floorWarning" role="status" hidden></p>
+        <div class="floor-hints">
+          <p id="floorHint" data-t="floorHint"></p>
+          <button id="floorShell" data-t="floorShell"></button>
+          <button id="floorBlank" data-t="floorBlank"></button>
+        </div>
+      </div>
+    </div>
+  </dialog>
+  <dialog id="draft" aria-labelledby="sketchHeading">
+    <div class="drawing-head">
+      <h2 id="sketchHeading" data-t="sketch"></h2>
+      <input id="sketchName" maxlength="100" data-label="skTitle">
+      <select id="sketchScale" data-label="printScale"><option value="auto" data-t="autoScale"></option></select>
+      <button id="sketchUse" class="primary" data-label="applySketch"><i data-icon="check"></i><span data-t="applySketch"></span></button>
+      <button id="sketchExit" class="bare" data-label="close"><i data-icon="close"></i></button>
+    </div>
+    <div class="draft-layout">
+      <div id="sketchTools" role="group" data-label="tools"></div>
+      <div id="draftStage">
+        <canvas id="drawing" tabindex="0" data-label="sketch" aria-describedby="draftStatus"></canvas>
+        <div class="floating" id="sketchHistory">
+          <button data-label="undo" id="sketchUndo"><i data-icon="undo"></i></button>
+          <button data-label="redo" id="sketchRedo"><i data-icon="redo"></i></button>
+          <b></b>
+          <button data-label="fit" id="sketchFit"><i data-icon="fit"></i></button>
+          <button data-label="zoomIn" id="sketchPlus"><i data-icon="plus"></i></button>
+          <button data-label="zoomOut" id="sketchMinus"><i data-icon="minus"></i></button>
+        </div>
+        <div id="sketchReadout"><span id="sketchPos"></span><span id="sketchCount"></span></div>
+      </div>
+    </div>
+    <div class="draft-controls">
+      <select id="sketchLayer" data-label="layer"><option value="outline" data-t="outline"></option><option value="grid" data-t="axisLayer"></option></select>
+      <input id="sketchNote" data-label="skNote" maxlength="128" hidden>
+      <button id="sketchSymbol" data-label="pickSymbol" hidden></button>
+      <label id="rotationInput" hidden><input id="symbolAngle" type="number" step="any" value="0" data-label="symbolRotation">°</label>
+      <select id="sketchObjects" data-label="skSelect" hidden></select>
+      <button id="sketchAdd" aria-pressed="false" data-t="skAdd" hidden></button>
+      <button id="sketchAll" data-t="skAll" hidden></button>
+      <button id="sketchModify" hidden><i data-icon="edit"></i><span data-t="skModify"></span></button>
+      <button id="sketchBlock" hidden><i data-icon="block"></i><span data-t="skBlock"></span></button>
+      <button id="sketchExplode" data-t="skExplode" hidden></button>
+      <label id="sketchBlockLabel" hidden><span data-t="skBlockName"></span>
+        <input id="sketchBlockName" data-label="skBlockName" maxlength="30" autocomplete="off" spellcheck="false">
+      </label>
+      <button id="sketchSnap" aria-pressed="true" data-t="snap"></button>
+      <button id="sketchOrtho" aria-pressed="false" data-t="ortho"></button>
+      <button id="sketchStep" aria-pressed="false" data-t="oneMM"></button>
+      <button id="sketchMove" data-t="skMove" hidden></button>
+      <button id="sketchCopy" data-t="skCopy" hidden></button>
+      <button id="sketchRemove" data-t="skRemove" hidden></button>
+      <button id="sketchEnd" data-t="finishPath" hidden></button>
+      <button id="sketchClosePath" data-t="closeLoop" hidden></button>
+      <button id="sketchCancel" data-t="resetStep" hidden></button>
+    </div>
+    <form id="sketchEntry">
+      <div><label for="sketchPoint" id="draftStatus" role="status"></label><span id="draftHelp" data-t="draftHelp"></span></div>
+      <input id="sketchPoint" data-label="xyInput" aria-describedby="draftHelp" placeholder="X,Y" autocomplete="off" spellcheck="false" maxlength="180">
+      <button type="submit" class="primary" data-t="enterPoint"></button>
+    </form>
+  </dialog>
+  <dialog id="repeatBox" aria-labelledby="repeatTitle">
+    <div class="dialog-heading">
+      <h2 id="repeatTitle" data-t="repeatModel"></h2>
+      <button class="bare" data-close data-label="close"><i data-icon="close"></i></button>
+    </div>
+    <form id="repeatForm" autocomplete="off">
+      <div class="modify-view">
+        <div id="repeatPreview">
+          <canvas id="repeatView" tabindex="0" data-label="preview" aria-describedby="repeatLegend"></canvas>
+          <button type="button" class="bare" id="repeatFit" data-label="repeatFit"><i data-icon="fit"></i></button>
+        </div>
+        <p id="repeatLegend" data-t="repeatInfo"></p>
+      </div>
+      <div class="modify-settings">
+        <label for="repeatKind" data-t="skOperation"></label>
+        <select id="repeatKind"></select>
+        <div id="repeatSettings"></div>
+        <p id="repeatHelp"></p>
+      </div>
+      <div class="modify-actions">
+        <span id="repeatStatus" role="status"></span>
+        <button type="button" data-close data-t="cancel"></button>
+        <button id="repeatApply" class="primary" type="submit" data-t="skApply"></button>
+      </div>
+    </form>
+  </dialog>
+  <dialog id="modifyBox" aria-labelledby="modifyTitle">
+    <div class="dialog-heading">
+      <h2 id="modifyTitle" data-t="skModify"></h2>
+      <button class="bare" data-close data-label="close"><i data-icon="close"></i></button>
+    </div>
+    <form id="modifyForm" autocomplete="off">
+      <div class="modify-view">
+        <div id="changePreview"><canvas id="changeView" tabindex="0" data-label="preview" aria-describedby="modifyLegend"></canvas></div>
+        <p id="modifyLegend" data-t="skLegend"></p>
+      </div>
+      <div class="modify-settings">
+        <label for="changeTool" data-t="skOperation"></label>
+        <select id="changeTool"></select>
+        <div id="changeSettings"></div>
+        <p id="changeHelp"></p>
+      </div>
+      <div class="modify-actions">
+        <span id="changeStatus" role="status"></span>
+        <button id="changeCancel" type="button" data-close data-t="cancel"></button>
+        <button id="changeApply" class="primary" type="submit" data-t="skApply"></button>
+      </div>
+    </form>
+  </dialog>
+  <dialog id="reuseBox" aria-labelledby="reuseTitle">
+    <div class="dialog-heading">
+      <h2 id="reuseTitle" data-t="reuseTitle"></h2>
+      <button class="bare" data-close data-label="close"><i data-icon="close"></i></button>
+    </div>
+    <div class="reuse-controls modify-settings">
+      <label><span data-t="reuseScope"></span><select id="reuseScope"></select></label>
+      <label><span data-t="reuseUnits"></span><select id="reuseUnits">
+        <option value="0">?</option>
+        <option value="4">mm</option><option value="5">cm</option><option value="6">m</option>
+        <option value="1">in</option><option value="2">ft</option>
+      </select></label>
+    </div>
+    <dl id="reuseStats" aria-live="polite"></dl>
+    <p id="reuseTypes" data-label="reuseDropped"></p>
+    <p data-t="reuseNote"></p>
+    <p id="reuseError" role="alert" hidden></p>
+    <div class="reuse-actions">
+      <button data-close data-t="cancel"></button>
+      <button id="reuseOpen" class="primary" data-t="reuseOpen"></button>
+    </div>
+  </dialog>
+  <dialog id="symbolsBox" aria-labelledby="symbolsTitle">
+    <div class="dialog-heading">
+      <h2 id="symbolsTitle" data-t="symbolTitle"></h2>
+      <button class="bare" data-close data-label="close"><i data-icon="close"></i></button>
+    </div>
+    <div id="symbolPanel">
+      <div class="symbol-buttons">
+        <button id="symbolBuilt" data-t="symbolBuilt" aria-pressed="true"></button>
+        <button id="symbolDraft" data-t="skBlocks" aria-pressed="false" hidden></button>
+        <button id="symbolOpen" data-t="symbolOpen" aria-pressed="false"></button>
+        <button id="loadSymbols"><i data-icon="folder"></i><span data-t="symbolLoad"></span></button>
+        <input id="symbolFile" type="file" accept=".dwg,.dxf" hidden>
+        <input id="symbolFilter" type="search" data-label="symbolSearch" autocomplete="off" maxlength="128">
+      </div>
+      <div class="symbol-sub">
+        <strong id="symbolCaption"></strong>
+        <select id="symbolUnits" data-label="symbolUnit" hidden>
+          <option value="0" data-t="autoUnits"></option><option value="4">mm</option>
+          <option value="5">cm</option><option value="6">m</option><option value="1">in</option><option value="2">ft</option>
+        </select>
+        <span id="symbolStatus" role="status"></span>
+      </div>
+      <div id="symbolList" role="group" data-label="pickSymbol" tabindex="0"></div>
+    </div>
+    <p id="symbolInfo" data-t="symbolInfo"></p>
+    <div class="dialog-heading"><strong id="symbolContext"></strong>
+      <button class="primary" id="useSymbol" data-t="chooseSymbol" disabled></button>
+    </div>
+  </dialog>
+</body>
+</html>

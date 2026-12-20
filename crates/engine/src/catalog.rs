@@ -1,5 +1,4 @@
 //! The share build has a separate, authored example library. It cannot embed personal symbols.
-#[cfg(feature = "share")]
 pub const LABEL: &str = "CADBereit";
 use crate::{
     Result,
@@ -14,7 +13,6 @@ type Library = BTreeMap<String, Vec<(i16, Entity)>>;
 pub fn all() -> &'static Library {
     static DATA: OnceLock<Library> = OnceLock::new();
     DATA.get_or_init(|| {
-        #[cfg(feature = "share")]
         let bytes = include_bytes!("../../../assets/shared.json");
         serde_json::from_slice(bytes).unwrap()
     })

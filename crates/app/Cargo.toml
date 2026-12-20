@@ -7,7 +7,10 @@ default-run = "cadbereit"
 [[bin]]
 name = "cadbereit"
 path = "src/main.rs"
-test = false
+
+[[bin]]
+name = "cadbereit-studio"
+path = "src/studio.rs"
 
 [features]
 default = ["share"]
@@ -18,3 +21,4 @@ base64.workspace = true
 cadbereit-engine.workspace = true
 serde.workspace = true
 cap-std = "4.0.3"
+sha2 = { version = "=0.11.3", default-features = false }

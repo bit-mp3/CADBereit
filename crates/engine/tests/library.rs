@@ -19,14 +19,10 @@ fn survey_library_is_read_only() {
 #[test]
 fn pages_search_cyrillic_and_unknown_units() {
     let (page, _) = underlay::library(None, "", 0).unwrap();
-    assert_eq!(
-        page["count"],
-        if cfg!(feature = "share") { 13 } else { 126 }
-    );
+    assert_eq!(page["count"], 13);
     assert_eq!(page["next"], 12);
-    let (last, _) =
-        underlay::library(None, "ов_", if cfg!(feature = "share") { 0 } else { 36 }).unwrap();
-    assert_eq!(last["count"], if cfg!(feature = "share") { 5 } else { 46 });
+    let (last, _) = underlay::library(None, "ов_", 0).unwrap();
+    assert_eq!(last["count"], 5);
     assert!(last["next"].is_null());
     let (none, _) = underlay::library(None, "xyznotthere", 0).unwrap();
     assert_eq!(none["count"], 0);

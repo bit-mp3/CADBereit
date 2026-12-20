@@ -130,7 +130,7 @@ def exercise(exe, drawings, folder, first_handle, app):
             rpc("initialize", dict(protocolVersion="2025-11-25", capabilities={},
                                    clientInfo={"name": "live-check", "version": "1"}))
             rpc("notifications/initialized", {}, True)
-            check(len(rpc("tools/list", {})["tools"]) == 253, "Expected 248 CAD + 5 native")
+            check(len(rpc("tools/list", {})["tools"]) == 254, "Expected 248 CAD + 6 native")
             st = c("system_status")
             check(st["connected"] and st["backend"] == "com" and not st["unsafe_mode"], "COM unavailable")
             print("Attached", st["autocad_version"], "original tab recorded", flush=True)

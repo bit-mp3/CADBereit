@@ -15,6 +15,19 @@ pub const EPS: f64 = 0.00005;
 const Q: f64 = 10000.;
 #[derive(Copy, Clone, Debug, Serialize, Deserialize, PartialEq, Default)]
 pub struct P(pub f64, pub f64);
+// For minimum-size validation only. Subtracting two translated coordinates
+// can put an exact 0.001 mm span just below its limit. Keep the actual
+// geometry and any lengths used for rendering or reporting untouched.
+pub(crate) fn checked_span(a: P, b: P) -> f64 {
+    let d = (b - a).len();
+    let magnitude = a.0.abs().max(b.0.abs()).max(a.1.abs()).max(b.1.abs());
+    if d < 0.001 && 0.001 - d <= 2.0 * f64::EPSILON * magnitude.min(1e8) {
+        0.001
+    } else {
+        d
+    }
+}
+
 impl Add for P {
     type Output = P;
     fn add(self, p: P) -> P {

@@ -15,7 +15,7 @@ The PDFs are AutoCAD 2027 plots of the accompanying DWG files. Both fonts are em
 
 ## Как получить эти листы
 
-Для мастерской используйте CADBereit 0.1.0 и [основу из четырёх видов в плане и одного разреза](../examples/workshop-plan.ap). При выпуске [модуль мастерской](../tools/spds_workshop.py) добавляет ниши, сантехнические приборы, вытяжку, четыре контура отопления и канализацию. Узлы выводятся через дополнительные видовые экраны. Положение приборов и размеры систем заданы для этого учебного примера. Тепловой, гидравлический и аэродинамический расчёты в него не входят.
+Для мастерской используйте CADBereit и [основу из четырёх видов в плане и одного разреза](../examples/workshop-plan.ap). При выпуске [модуль мастерской](../tools/spds_workshop.py) добавляет ниши, сантехнические приборы, вытяжку, четыре контура отопления и канализацию. Узлы выводятся через дополнительные видовые экраны. Положение приборов и размеры систем заданы для этого учебного примера. Тепловой, гидравлический и аэродинамический расчёты в него не входят.
 
 Для остальных примеров используйте исходные файлы из этого репозитория. [Модуль печати](../tools/spds_examples.py) формирует листы и проверяет выравнивание надписей. Для В1 и К1 [отдельный сценарий](../tools/spds_water.py) берёт от кабинета только настройки бумаги.
 
@@ -23,7 +23,7 @@ The PDFs are AutoCAD 2027 plots of the accompanying DWG files. Both fonts are em
 
 ## Reproduce the sheets
 
-Use CADBereit 0.1.0 with workshop-plan.ap for the four workshop sheets. The workshop module adds the plumbing fixtures, exhaust recess, four heating circuits and drainage to the base plans. Details use additional viewports into the same model. These examples illustrate drafting conventions only. No engineering sizing or compliance review is included.
+Use CADBereit with workshop-plan.ap for the four workshop sheets. The workshop module adds the plumbing fixtures, exhaust recess, four heating circuits and drainage to the base plans. Details use additional viewports into the same model. These examples illustrate drafting conventions only. No engineering sizing or compliance review is included.
 
 Use Python 3.10 or later with `ezdxf` 1.4.5 and `fontTools`. Run from the repository root with the CADBereit executable on PATH. Supply the two fonts from the same directory using `--font` with the path to `GOST2304A.ttf` if they are outside the default Windows fonts directory. Choose unused output names.
 

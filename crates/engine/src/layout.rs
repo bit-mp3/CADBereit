@@ -528,11 +528,7 @@ mod tests {
             for i in b.canvas(None, None).unwrap().items {
                 let bb = i.entity.bounds();
                 assert!(
-                    if cfg!(feature = "share") {
-                        bb.lo.0 >= 0. && bb.lo.1 >= 0. && bb.hi.0 <= 420. && bb.hi.1 <= 297.
-                    } else {
-                        bb.lo.0 >= 8. && bb.lo.1 >= 8. && bb.hi.0 <= 412. && bb.hi.1 <= 289.
-                    },
+                    bb.lo.0 >= 0. && bb.lo.1 >= 0. && bb.hi.0 <= 420. && bb.hi.1 <= 297.,
                     "{:?}",
                     i
                 )

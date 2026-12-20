@@ -3,6 +3,7 @@ mod cad;
 mod dwg;
 mod fs;
 mod mcp;
+mod revision;
 mod session;
 mod setup;
 use cadbereit_engine::{Error, Result, err};
@@ -170,10 +171,11 @@ fn run() -> Result<bool> {
     let lang = language(&mut raw, std::env::var("CADBEREIT_LANG").ok().as_deref())?;
     let _ = ENGLISH.set(lang);
     let mut args = raw.into_iter();
+    let mut against = None;
     let cmd = args.next().unwrap_or_else(|| "--help".into());
     if matches!(cmd.as_str(), "--help" | "-h" | "help") {
         println!(
-            "CADBereit {}\n{}\ncadbereit setup --workspace NEW_DIR [--auto-dwg | --dwg] [--autocad] [--cad] [--brief]\ncadbereit doctor [--auto-dwg | --dwg] [--brief]\ncadbereit issue FILE --dir DIR [--auto-dwg | --dwg] [--brief] [--fill job.code=ID] [--patch changes.ap]\ncadbereit templates [--id NUMBER]\ncadbereit library FILE|builtin [--query NAME] [--offset N] [--out PAGE.png] [--dwg]\ncadbereit spec [--topic sections]\ncadbereit eval FILE [--set W=7200] [--patch changes.ap] [--strict] [--style FILE] [--out PATH]...\ncadbereit inspect DRAWING.dxf|DRAWING.dwg [--dwg] [--query layers|entities()]\ncadbereit inspect FILE [--id ID] [--view ID] [--query area] [--json]\ncadbereit lint FILE --json\ncadbereit export FILE [--view ID] [--crop x0,y0,x1,y1] [--pixels N] --out PATH\ncadbereit mcp --root DIR [--auto-dwg | --dwg] [--autocad] [--cad | --cad-full] [--cad-com] [--nanocad]\ncadbereit norms --query TEXT\n{}\n{}\n{AUTOCAD_USAGE}",
+            "CADBereit {}\n{}\ncadbereit setup --workspace NEW_DIR [--auto-dwg | --dwg] [--autocad] [--cad] [--brief]\ncadbereit doctor [--auto-dwg | --dwg] [--brief]\ncadbereit issue FILE --dir DIR [--auto-dwg | --dwg] [--brief] [--fill job.code=ID] [--patch changes.ap]\ncadbereit templates [--id NUMBER]\ncadbereit library FILE|builtin [--query NAME] [--offset N] [--out PAGE.png] [--dwg]\ncadbereit spec [--topic sections]\ncadbereit eval FILE [--set W=7200] [--patch changes.ap] [--strict] [--style FILE] [--out PATH]...\ncadbereit inspect DRAWING.dxf|DRAWING.dwg [--dwg] [--query layers|entities()|geometry()|inventory()|audit]\ncadbereit scene DRAWING.dxf|DRAWING.dwg [--dwg] [--against PREVIOUS]\ncadbereit revise SOURCE.dxf --patch edits.json {{--out NEW.dxf | --dry-run}} [--source-sha256 HEX]\ncadbereit revise SOURCE.dwg --autocad --trusted --source-sha256 HEX --patch edits.json {{--out NEW.dwg | --dry-run}}\ncadbereit spec --topic reference\ncadbereit inspect FILE [--id ID] [--view ID] [--query area] [--json]\ncadbereit lint FILE --json\ncadbereit export FILE [--view ID] [--crop x0,y0,x1,y1] [--pixels N] --out PATH\ncadbereit mcp --root DIR [--auto-dwg | --dwg] [--autocad] [--cad | --cad-full] [--cad-com] [--nanocad]\ncadbereit norms --query TEXT\n{}\n{}\n{AUTOCAD_USAGE}",
             env!("CARGO_PKG_VERSION"),
             tr(
                 "Чертежи и листы из параметрической модели. Выберите язык через cadbereit --lang ru|en КОМАНДА или CADBEREIT_LANG.",
@@ -217,6 +219,8 @@ fn run() -> Result<bool> {
     let mut src = None;
     let mut sets = vec![];
     let mut patch = None;
+    let mut revision_hash = None;
+    let mut trusted = false;
     let mut fills =
         std::collections::BTreeMap::<String, std::collections::BTreeMap<String, String>>::new();
     let mut enable_dwg = false;
@@ -238,7 +242,13 @@ fn run() -> Result<bool> {
             })
         };
         match k.as_str() {
-            "--autocad" if matches!(cmd.as_str(), "mcp" | "setup") => enable_autocad = true,
+            "--autocad" if matches!(cmd.as_str(), "mcp" | "setup" | "revise") => {
+                enable_autocad = true
+            }
+            "--trusted" if cmd == "revise" && !trusted => trusted = true,
+            "--source-sha256" if cmd == "revise" && revision_hash.is_none() => {
+                revision_hash = Some(val()?)
+            }
             "--cad" if cmd == "setup" && cad_mode.is_none() => cad_mode = Some(false),
             "--cad" | "--cad-full" if cmd == "mcp" && cad_mode.is_none() => {
                 cad_mode = Some(k == "--cad-full")
@@ -276,7 +286,8 @@ fn run() -> Result<bool> {
                 })?)
             }
             "--view" => a.view = Some(val()?),
-            "--patch" if matches!(cmd.as_str(), "eval" | "issue") && patch.is_none() => {
+            "--against" if cmd == "scene" && against.is_none() => against = Some(val()?),
+            "--patch" if matches!(cmd.as_str(), "eval" | "issue" | "revise") && patch.is_none() => {
                 patch = Some(val()?)
             }
             "--set" => sets.push(format!("set {}", val()?)),
@@ -510,6 +521,74 @@ fn run() -> Result<bool> {
             ),
         );
     };
+    if cmd == "revise" {
+        if a.out.len() > 1
+            || !sets.is_empty()
+            || style.is_some()
+            || a.bundle.is_some()
+            || a.query.is_some()
+            || a.id.is_some()
+            || a.view.is_some()
+            || a.topic.is_some()
+            || a.crop.is_some()
+            || a.pixels.is_some()
+            || a.offset.is_some()
+        {
+            return err(
+                "ARGUMENT",
+                "cadbereit revise SOURCE --patch edits.json {--out NEW | --dry-run}",
+            );
+        }
+        let patch = patch.ok_or_else(|| Error::new("ARGUMENT", "Expected --patch edits.json"))?;
+        let request = revision::Request {
+            drawing: src,
+            operations: vec![],
+            out: a.out.pop(),
+            source_sha256: revision_hash,
+            dry_run: a.dry_run,
+            trusted,
+        };
+        println!(
+            "{}",
+            revision::cli(&s.root, request, &patch, enable_autocad)?
+        );
+        return Ok(true);
+    }
+    if cmd == "scene" {
+        if style.is_some()
+            || !sets.is_empty()
+            || patch.is_some()
+            || !a.out.is_empty()
+            || a.bundle.is_some()
+            || a.query.is_some()
+            || a.view.is_some()
+            || a.id.is_some()
+        {
+            return err(
+                "ARGUMENT",
+                "cadbereit scene DRAWING.dxf|DRAWING.dwg [--dwg]",
+            );
+        }
+        let _budget = cadbereit_engine::budget::Guard::request();
+        let mut hashes = std::collections::BTreeMap::new();
+        let raw = s.read_inspection(&src, &mut hashes)?;
+        let mut scene = cadbereit_engine::selection::reference::drawing_scene(&raw)?;
+        if fs::extension(&src) == "dwg" {
+            revision::native_layers(&mut scene);
+            scene["additions"] =
+                json!({"model":true,"text":true,"dimension":true,"custom_dimension_height":true});
+        }
+        if let Some(base) = against {
+            let other = s.read_inspection(&base, &mut hashes)?;
+            scene["comparison"] =
+                cadbereit_engine::selection::reference::change_index(&other, &raw)?;
+        }
+        if let Some(hash) = hashes.get(&src) {
+            scene["source_sha256"] = json!(hash);
+        }
+        println!("{scene}");
+        return Ok(true);
+    }
     if let Some(path) = patch {
         if fs::extension(&path) != "ap" {
             return err(
@@ -526,7 +605,13 @@ fn run() -> Result<bool> {
         }
         sets.push(code);
     }
-    if cmd == "inspect" && matches!(fs::extension(&src).as_str(), "dxf" | "dwg") {
+    if cmd == "inspect"
+        && (matches!(fs::extension(&src).as_str(), "dxf" | "dwg")
+            || fs::extension(&src) == "json"
+                && a.query
+                    .as_deref()
+                    .is_some_and(cadbereit_engine::selection::reference::accepts))
+    {
         if style.is_some() || !sets.is_empty() || !a.out.is_empty() || a.bundle.is_some() {
             return err(
                 "ARGUMENT",

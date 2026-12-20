@@ -1,4 +1,5 @@
 use crate::fs::{Root, extension};
+use base64::{Engine, engine::general_purpose::STANDARD};
 use cadbereit_engine::{
     Error, Result,
     drawing::Style,
@@ -7,7 +8,6 @@ use cadbereit_engine::{
     lang::Program,
     project::*,
 };
-use base64::{Engine, engine::general_purpose::STANDARD};
 use serde::Deserialize;
 use serde_json::{Value as V, json};
 use std::{
@@ -19,8 +19,8 @@ use std::{
 pub fn spec(topic: &str) -> Result<&'static str> {
     Ok(match topic {
         "" | "overview" => crate::tr(
-            "CADBereit. Начните с eval(source=\"examples/room.ap\"). Для выпуска по заданию см. inspect(topic=\"workflow\"). Темы environment, guide, sample, templates, album, continuation, paper, language, edits, selection, sections, plans, building, detail, measure, blocks, library, networks, checks, review, import, inspect, export, limits.",
-            r#"CADBereit. Start with eval(source="examples/room-en.ap",style="styles/en-arch.json"). For a complete drawing set, call inspect(topic="workflow"). Topics include environment, guide, sample, templates, album, continuation, paper, language, edits, selection, sections, plans, building, detail, measure, blocks, library, networks, checks, review, import, inspect, export and limits."#,
+            "CADBereit. Начните с eval(source=\"examples/room.ap\"). Для выпуска по заданию см. inspect(topic=\"workflow\"). Темы environment, guide, sample, templates, album, continuation, paper, language, edits, selection, reference, sections, plans, building, detail, measure, blocks, library, networks, checks, review, import, inspect, export, limits.",
+            r#"CADBereit. Start with eval(source="examples/room-en.ap",style="styles/en-arch.json"). For a complete drawing set, call inspect(topic="workflow"). Topics include environment, guide, sample, templates, album, continuation, paper, language, edits, selection, reference, sections, plans, building, detail, measure, blocks, library, networks, checks, review, import, inspect, export and limits."#,
         ),
         "guide" => crate::setup::guide(),
         "sample" => crate::tr(
@@ -41,9 +41,13 @@ pub fn spec(topic: &str) -> Result<&'static str> {
             "units(\"mm\") затем param W=6000. Выражения + - * /, ссылки, строки, списки, (x,y), комментарии #. L=level(z=0). r=rect((0,0),(W,4000)). w=wall_ring(r,base=L,thickness=200,height=3000).",
             r#"Start with units("mm") and param W=6000 on separate lines. Expressions support + - * /, references, strings, lists and (x,y) points. Use # for comments. Define L=level(z=0), then r=rect((0,0),(W,4000)) and w=wall_ring(r,base=L,thickness=200,height=3000)."#,
         ),
+        "reference" => crate::tr(
+            r#"Проверка чертежей без записи. Передайте inspect(drawing="input/a.dxf",query="audit"). Для DWG включите --dwg. Нужны данные объекта с геометрией XY, используйте geometry(type="LINE",limit=10). Запрос editable() показывает доступные слои и локальные блоки для revise. Сверьте source_sha256, old и move_anchor. Сначала используйте dry_run=true. Для записи задайте out с новым именем. Для DWG нужны --autocad и trusted=true. Ведомость inventory() считает верхний уровень модели. Для листа укажите layout. Для группы файлов задайте drawing="set.json" с {"version":1,"drawings":["a.dxf","b.dxf"]} и запрос inventory(min_files=2). Сравнение двух редакций одного чертежа выполняет compare(other="input/b.dxf") по handle и определениям блоков. Вызов groups() читает штатные группы. Запрос assemblies(profile="rules.json",anchor="unit",members=["part"],radius=500) ищет узлы по правилам classify, учитывает группы и близость. Проверяйте состав вручную. Запрос attributes(csv="input/fields.csv") готовит изменения атрибутов по колонкам DRAWING,LAYOUT,BLOCK,HANDLE и тегам. Проверяйте proposal и старые значения. Запросы чтения не меняют файлы. Для следующих страниц передавайте next в offset."#,
+            r#"Read-only review. Try inspect(drawing="input/a.dxf",query="audit"). Enable --dwg for DWG. Use geometry(type="LINE",limit=10) for XY geometry. Use editable() for writable layers and local blocks. For revise, check source_sha256, old and move_anchor. Try dry_run=true first and supply a new out path for a copy. DWG requires --autocad and trusted=true. inventory() counts top-level model entities. Specify layout for a sheet. For multiple files pass drawing="set.json" containing {"version":1,"drawings":["a.dxf","b.dxf"]} and query inventory(min_files=2). To compare revisions of the same drawing use compare(other="input/b.dxf"). Matching uses handles and named definitions. groups() reads native groups. assemblies(profile="rules.json",anchor="unit",members=["part"],radius=500) uses classify rules, groups and proximity. Check membership manually. attributes(csv="input/fields.csv") previews attribute changes from DRAWING,LAYOUT,BLOCK,HANDLE and tag columns. Review proposal and old values. No inspection writes files. Use next as offset for subsequent pages."#,
+        ),
         "selection" => crate::tr(
-            r#"Поиск на чертеже. inspect(query="layers") возвращает используемые слои и числа объектов. Запрос entities(layer="A-DIMS",type="DIMENSION") возвращает объекты с handle, источником, видом и измерением. Фильтры layer, type, block, layout, view, handle, role, source, tag и text сочетаются. Строки сравниваются без учёта регистра. text ищет подстроку в тексте или атрибуте, остальные фильтры требуют совпадения. Примеры entities(text="Кабинет"), entities(tag="NUMBER",layout="s02"), entities(limit=10,offset=10). Смещение следующей страницы в next. Для готового файла передайте drawing="input/plan.dxf" или DWG с --dwg, только чтение. В модели правьте по sources, а не по временному handle. Вызовите eval с edit("room1",name="Студия") или replace_text("Кабинет","Студия",field="name",type="room",expect=1). Проверьте dry_run=true и expect_rev."#,
-            r#"Use inspect(query="layers") for layers and entity counts. The query entities(layer="A-DIMS",type="DIMENSION") returns handles, sources, views and measurements. Combine layer, type, block, layout, view, handle, role, source, tag and text filters. Strings are case insensitive. text matches a substring of text or an attribute, other filters use exact matches. Try entities(text="Office") for room-en.ap, entities(text="Кабинет") for room.ap, entities(tag="NUMBER",layout="s02") or entities(limit=10,offset=10). Pass next as offset for the next page. Use drawing="input/plan.dxf" or a DWG path with --dwg to inspect an external file in read-only mode. Edit the model using IDs from sources. CAD handles can change. For room-en.ap, preview edit("room1",name="Studio") or replace_text("Office","Studio",field="name",type="room",expect=1) with eval, dry_run=true and the current expect_rev."#,
+            r#"Поиск на чертеже. inspect(query="layers") возвращает используемые слои и числа объектов. Запрос entities(layer="A-DIMS",type="DIMENSION") возвращает объекты с handle, источником, видом и измерением. Фильтры layer, type, block, layout, view, handle, role, source, tag и text сочетаются. Строки сравниваются без учёта регистра. text ищет подстроку в тексте или атрибуте, остальные фильтры требуют совпадения. Примеры entities(text="Кабинет"), entities(tag="NUMBER",layout="s02"), entities(limit=10,offset=10). Смещение следующей страницы в next. Для правил из образцов используйте classify(profile="input/rules.json") с drawing. Для готового файла передайте drawing="input/plan.dxf" или DWG с --dwg, только чтение. В модели правьте по sources, а не по временному handle. Вызовите eval с edit("room1",name="Студия") или replace_text("Кабинет","Студия",field="name",type="room",expect=1). Проверьте dry_run=true и expect_rev."#,
+            r#"Use inspect(query="layers") for layers and entity counts. The query entities(layer="A-DIMS",type="DIMENSION") returns handles, sources, views and measurements. Combine layer, type, block, layout, view, handle, role, source, tag and text filters. Strings are case insensitive. text matches a substring of text or an attribute, other filters use exact matches. Try entities(text="Office") for room-en.ap, entities(text="Кабинет") for room.ap, entities(tag="NUMBER",layout="s02") or entities(limit=10,offset=10). Pass next as offset for the next page. To apply reference rules, use classify(profile="input/rules.json") with drawing. Use drawing="input/plan.dxf" or a DWG path with --dwg to inspect an external file in read-only mode. Edit the model using IDs from sources. CAD handles can change. For room-en.ap, preview edit("room1",name="Studio") or replace_text("Office","Studio",field="name",type="room",expect=1) with eval, dry_run=true and the current expect_rev."#,
         ),
         "edits" => crate::tr(
             "Используйте eval(code=\"set W=7200\", dry_run=true, expect_rev=1). Проверьте measures. Повторите без dry_run. tx(action=\"checkpoint\",tag=\"v1\") сохраняет состояние. del(\"id\") проверяет связи.",
@@ -78,8 +82,8 @@ pub fn spec(topic: &str) -> Result<&'static str> {
             r#"Define g=axis(x=4500,label="2") and P=wall((g.x,0),(g.x,7500),base=L,thickness=150,height=3000). Locate doors and windows with offset along a wall. Use auto_room(at=(x,y),level=L,name="Hall"), slab(outer(w),z0=3000,z1=3200,holes=[hole]), stair((5500,950),(5500,6650),width=1220,base=L,top=L1,max_riser=180) and facade(look="north"). Generate schedule("rooms") or schedule("openings"). See examples/two_storey.ap."#,
         ),
         "detail" => crate::tr(
-            r#"d=detail(title="Узел",scale=20) | place(b,at=(0,0)) | note("Опора",at=(0,450)) | leader("Поз. 1",from=(0,0),at=(420,-200)) | measure("x",(0,0),(500,0),at=-500). На плане, разрезе или узле доступны line, arc, circle, polyline, hatch и layer. place служит для иллюстраций. В schedule("blocks",system="АИ") учитываются только insert. См. examples/studio.ap."#,
-            r#"d=detail(title="Detail",scale=20) | place(b,at=(0,0)) | note("Support",at=(0,450)) | leader("Item 1",from=(0,0),at=(420,-200)) | measure("x",(0,0),(500,0),at=-500). Plans, sections and details support line, arc, circle, polyline, hatch and layer. Use place for illustrations. Only insert instances count in schedule("blocks",system="АИ"). See examples/studio.ap."#,
+            r#"d=detail(title="Узел",scale=20,items=[place(b,at=(0,0)),note("Опора",at=(0,450))]) | leader("Поз. 1",from=(0,0),at=(420,-200)) | measure("x",(0,0),(500,0),at=-500). В узле до 512 операций, сначала список items, затем цепочка. На плане, разрезе или узле доступны line, arc, circle, polyline, hatch и layer. place служит для иллюстраций. В schedule("blocks",system="АИ") учитываются только insert. См. examples/studio.ap."#,
+            r#"d=detail(title="Detail",scale=20,items=[place(b,at=(0,0)),note("Support",at=(0,450))]) | leader("Item 1",from=(0,0),at=(420,-200)) | measure("x",(0,0),(500,0),at=-500). A detail allows up to 512 operations, starting with items and then the pipeline. Plans, sections and details support line, arc, circle, polyline, hatch and layer. Use place for illustrations. Only insert instances count in schedule("blocks",system="АИ"). See examples/studio.ap."#,
         ),
         "measure" => crate::tr(
             r#"Размеры по точкам вида в исходных единицах. К плану добавьте | measure("x", a1.at, a2.at, at=8050) или | measure("y", (0,0), (0,D), at=-700). Укажите координату размерной линии по второй оси. На плане допустимы центр проёма и порты. На разрезе используйте местные координаты. inspect(view="p",query="dimensions") вернёт измеренные значения в мм."#,
@@ -233,6 +237,29 @@ impl Session {
                 ),
             ),
         }
+    }
+    pub(crate) fn read_inspection(
+        &self,
+        path: &str,
+        hashes: &mut Map<String, String>,
+    ) -> Result<String> {
+        if extension(path) != "dwg" {
+            let raw = self.drawing(path, 16 * 1024 * 1024)?;
+            hashes.insert(path.into(), crate::revision::sha(raw.as_bytes()));
+            return Ok(raw);
+        }
+        let adapter = self.dwg.as_ref().ok_or_else(|| {
+            Error::new(
+                "DWG_BACKEND_UNAVAILABLE",
+                crate::tr(
+                    "Включите --dwg для чтения DWG",
+                    "Enable --dwg to inspect DWG files",
+                ),
+            )
+        })?;
+        let (raw, digest) = adapter.inspect(&self.root.read_bytes(path, 8 * 1024 * 1024)?)?;
+        hashes.insert(path.into(), digest);
+        Ok(raw)
     }
     fn library(&mut self, path: &str, a: &Args, inline: bool) -> Result<Reply> {
         use cadbereit_engine::{render, underlay};
@@ -462,26 +489,74 @@ impl Session {
                     );
                 }
                 let query = a.query.as_deref().unwrap_or("layers");
-                if !cadbereit_engine::selection::is_query(query) {
-                    return err(
-                        "QUERY",
-                        crate::tr(
-                            "Для drawing доступны layers и entities(...)",
-                            "Use layers or entities(...) to query an existing drawing",
-                        ),
-                    );
+                use cadbereit_engine::selection::reference::{self, Source};
+                let mut hashes = Map::new();
+                let mut value = if reference::accepts(query) {
+                    if a.id.is_some() || a.view.is_some() {
+                        return err("ARGUMENT", "Reference queries do not accept id or view");
+                    }
+                    reference::run(path, query, |file, source| match source {
+                        Source::Drawing => self.read_inspection(file, &mut hashes),
+                        Source::Register => {
+                            if extension(file) != "csv" {
+                                return err("ARGUMENT", "Expected a .csv file");
+                            }
+                            self.root.read(file, 256 * 1024)
+                        }
+                        Source::Manifest | Source::Profile => {
+                            if extension(file) != "json" {
+                                return err("ARGUMENT", "Expected a .json file");
+                            }
+                            self.root.read(file, 64 * 1024)
+                        }
+                    })?
+                } else {
+                    if !cadbereit_engine::selection::is_query(query) {
+                        return err(
+                            "QUERY",
+                            crate::tr(
+                                "Для drawing используйте layers, entities(...), geometry(...), classify(...) и запросы из topic=reference",
+                                "Use layers, entities(...), geometry(...), classify(...) or the queries in topic=reference",
+                            ),
+                        );
+                    }
+                    let raw = self.read_inspection(path, &mut hashes)?;
+                    let profile_path = cadbereit_engine::selection::profile_path(query)?;
+                    if let Some(profile_path) = profile_path {
+                        if extension(&profile_path) != "json" {
+                            return err("ARGUMENT", "A reference profile must be a .json file");
+                        }
+                        let data = self.root.read(&profile_path, 64 * 1024)?;
+                        cadbereit_engine::selection::inspect_classified(
+                            &raw,
+                            query,
+                            a.id.as_deref(),
+                            a.view.as_deref(),
+                            &data,
+                        )?
+                    } else {
+                        cadbereit_engine::selection::inspect(
+                            &raw,
+                            query,
+                            a.id.as_deref(),
+                            a.view.as_deref(),
+                        )?
+                    }
+                };
+                if let Some(digest) = hashes.get(path) {
+                    value["source_sha256"] = json!(digest);
                 }
-                let raw = self.drawing(path, 4 * 1024 * 1024)?;
-                let mut v = cadbereit_engine::selection::inspect(
-                    &raw,
-                    query,
-                    a.id.as_deref(),
-                    a.view.as_deref(),
-                )?;
-                v["drawing"] = json!(path);
-                v["rev"] = json!(self.rev);
-                v["committed"] = json!(false);
-                return Ok((v, None));
+                if extension(path) == "dwg" && value["entities"].is_array() {
+                    crate::revision::native_layers(&mut value);
+                }
+                hashes.retain(|name, _| extension(name) == "dwg");
+                if !hashes.is_empty() {
+                    value["dwg_sha256"] = json!(hashes);
+                }
+                value["drawing"] = json!(path);
+                value["rev"] = json!(self.rev);
+                value["committed"] = json!(false);
+                return Ok((value, None));
             }
             if let Some(path) = &a.library {
                 return self.library(path, &a, inline);

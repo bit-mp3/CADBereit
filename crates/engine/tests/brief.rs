@@ -67,7 +67,6 @@ fn inference_for_derived_quantities() {
 }
 #[test]
 fn hidden_components_and_unplaced_views() {
-    #[cfg(feature = "share")]
     let src = include_str!("../../../agents/share/workshop.ap");
     let p = Project::empty().eval(src).unwrap();
     assert!(

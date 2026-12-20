@@ -54,7 +54,7 @@ def session(config,cwd):
             assert server["serverInfo"]["title"]=="CADBereit"
             rpc("notifications/initialized",notify=True)
             entries=rpc("tools/list")["tools"]
-            assert {t["name"] for t in entries}=={"tx","eval","export","inspect"}
+            assert {t["name"] for t in entries}=={"tx","eval","export","inspect","revise"}
             if config.get("env",{}).get("CADBEREIT_LANG")=="en":
                 assert any("Create or edit a drawing" in t["description"] for t in entries)
             yield tool

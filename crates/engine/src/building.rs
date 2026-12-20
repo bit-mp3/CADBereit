@@ -211,7 +211,14 @@ impl Model {
             return err("EMPTY_BUILDING", "Для фасада нужен объём");
         }
         v.look = c.text("look", "north")?;
-        v.title = c.text("title", "Фасад")?;
+        v.title = c.text(
+            "title",
+            if self.language == crate::drawing::Language::En {
+                "Elevation"
+            } else {
+                "Фасад"
+            },
+        )?;
         (v.u, v.origin) = match v.look.as_str() {
             "north" => (X, Y * (b.lo.1 - 1.)),
             "south" => (-X, Y * (b.hi.1 + 1.)),

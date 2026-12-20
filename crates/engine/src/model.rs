@@ -125,6 +125,10 @@ pub struct Sheet {
 }
 #[derive(Clone, Debug, Default, Serialize, PartialEq)]
 pub struct Model {
+    // Data reports and rendered schedules must use the same drawing locale.
+    // It is persisted in the project's Style, not in the geometry payload.
+    #[serde(skip)]
+    pub language: crate::drawing::Language,
     pub numbers: Map<String, f64>,
     pub levels: Map<String, f64>,
     pub contours: Map<String, Region>,
@@ -160,6 +164,7 @@ impl Model {
     ) -> Result<Self> {
         let mut m = Model {
             unit: p.factor(),
+            language,
             ..Default::default()
         };
         let mut libraries = Map::new();
@@ -692,29 +697,77 @@ impl Model {
             mark: c.text("mark", &d.id)?,
             ..Default::default()
         };
+        let en = self.language == crate::drawing::Language::En;
         if c.op == "facade" { /* Coordinates depend on the complete building. */
         } else if c.op == "detail" {
-            c.check(0, 0, "title scale")?;
-            v.title = c.text("title", "Узел")?;
+            c.check(0, 0, "title scale items")?;
+            v.title = c.text("title", if en { "Detail" } else { "Узел" })?;
             if let Some(value) = c.kw.get("scale") {
                 let k = self.num(value)?;
                 if !(1.0..=2000.).contains(&k) {
                     return err("SCALE", "Масштаб от 1 до 2000");
                 }
                 v.detail_scale = Some(k);
-                v.title = format!("{}   М 1:{}", v.title, crate::drawing::dim_text(k));
+                v.title = format!(
+                    "{}   {} 1:{}",
+                    v.title,
+                    if en { "Scale" } else { "М" },
+                    self.language.dimension(k)
+                );
             }
         } else if c.op == "schedule" {
             c.check(1, 1, "system title")?;
             v.mark = c.arg(0)?.string()?.into();
             let title = match v.mark.as_str() {
-                "equipment" => "Оборудование",
-                "blocks" => "Ведомость блоков",
-                "ducts" => "Состав сети",
-                "airflow" => "Расход и скорость воздуха",
-                "rooms" => "Экспликация помещений",
-                "openings" => "Ведомость проёмов",
-                "pipes" => "Трубопроводы",
+                "equipment" => {
+                    if en {
+                        "Equipment"
+                    } else {
+                        "Оборудование"
+                    }
+                }
+                "blocks" => {
+                    if en {
+                        "Block schedule"
+                    } else {
+                        "Ведомость блоков"
+                    }
+                }
+                "ducts" => {
+                    if en {
+                        "Duct schedule"
+                    } else {
+                        "Состав сети"
+                    }
+                }
+                "airflow" => {
+                    if en {
+                        "Airflow and velocity"
+                    } else {
+                        "Расход и скорость воздуха"
+                    }
+                }
+                "rooms" => {
+                    if en {
+                        "Room schedule"
+                    } else {
+                        "Экспликация помещений"
+                    }
+                }
+                "openings" => {
+                    if en {
+                        "Opening schedule"
+                    } else {
+                        "Ведомость проёмов"
+                    }
+                }
+                "pipes" => {
+                    if en {
+                        "Pipe schedule"
+                    } else {
+                        "Трубопроводы"
+                    }
+                }
                 _ => return err("SCHEDULE", "Неизвестный вид ведомости"),
             };
             v.options
@@ -724,13 +777,30 @@ impl Model {
             c.check(0, 0, "system title")?;
             let sys = c.text("system", "all")?;
             v.options.insert("systems".into(), vec![sys.clone()]);
-            v.title = c.text("title", &format!("Аксонометрия {sys}"))?;
+            v.title = c.text(
+                "title",
+                &format!(
+                    "{} {sys}",
+                    if en {
+                        "Axonometric view"
+                    } else {
+                        "Аксонометрия"
+                    }
+                ),
+            )?;
         } else if c.op == "plan" {
             c.check(0, 0, "cut level title above traces")?;
             let (level, z) = self.level(c, "level")?;
             v.level = level;
             v.z = z + self.mm(c.get("cut")?)?;
-            v.title = c.text("title", "План этажа")?;
+            v.title = c.text(
+                "title",
+                if en {
+                    "Floor plan"
+                } else {
+                    "План этажа"
+                },
+            )?;
             if c.text("traces", "yes")? == "no" {
                 v.options.insert("no_traces".into(), vec!["all".into()]);
             }
@@ -786,13 +856,37 @@ impl Model {
                     }
                 };
             }
-            v.title = c.text("title", &format!("Разрез {}", v.mark))?
+            v.title = c.text(
+                "title",
+                &format!("{} {}", if en { "Section" } else { "Разрез" }, v.mark),
+            )?
         }
+        // A flat detail list can carry hundreds of drawing operations
+        // without deepening the expression tree. Keep the existing reverse
+        // order for rendering and for chained view modifiers.
+        let mut operations = Vec::new();
         let mut e = &d.expr;
         while let Expr::Pipe(a, op) = e {
+            operations.push(op);
+            e = a;
+        }
+        if c.op == "detail"
+            && let Some(items) = c.kw.get("items")
+        {
+            let items = items.list()?;
+            if items.len() + operations.len() > 512 {
+                return err("LIMIT", "На одном виде detail допускается до 512 операций");
+            }
+            for item in items.iter().rev() {
+                let Expr::Call(command) = item else {
+                    return err("TYPE", "В items ожидается список команд черчения");
+                };
+                operations.push(command);
+            }
+        }
+        for op in operations {
             if let Some(addition) = self.annotation(&v, op)? {
                 v.graphics.push(addition);
-                e = a;
                 continue;
             }
             if op.op == "measure"
@@ -815,7 +909,7 @@ impl Model {
                 };
                 let (mut p, mut q) = (point(op.arg(1)?)?, point(op.arg(2)?)?);
                 let u = if vertical { Y } else { X };
-                if (q - p).dot(u).abs() < 0.001 {
+                if checked_span(P(p.dot(u), 0.), P(q.dot(u), 0.)) < 0.001 {
                     return err(
                         "DIMENSION_ZERO",
                         "Начало и конец размера совпадают по выбранной оси",
@@ -837,7 +931,6 @@ impl Model {
                     vertical,
                     refs: refs.into_iter().collect(),
                 });
-                e = a;
                 continue;
             }
             op.check(1, 12, "")?;
@@ -846,7 +939,7 @@ impl Model {
                 "systems" => "*",
                 "elevations" if v.kind != "plan" => "all floor openings slabs ceiling",
                 "dimensions" if v.kind == "plan" => "all overall inside openings grid",
-                "labels" if v.kind == "plan" => "all rooms openings",
+                "labels" if v.kind == "plan" => "all rooms room_numbers openings",
                 _ => {
                     return err(
                         "UNKNOWN_PIPE",
@@ -861,7 +954,6 @@ impl Model {
                 }
                 v.options.entry(op.op.clone()).or_default().push(arg.into())
             }
-            e = a;
         }
         Ok(v)
     }

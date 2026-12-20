@@ -68,13 +68,30 @@ impl Adapter {
         if raw.len() < 64 || !raw.starts_with(b"AC10") {
             return err("DWG_FORMAT", "Не найден заголовок DWG AC10xx");
         }
-        let bytes = self.process(raw, true)?;
+        let bytes = self.process(raw, Some("--decode"))?;
         if bytes.len() > 4 * 1024 * 1024 {
             return err("LIMIT", "Преобразованный DXF больше 4 МиБ");
         }
         String::from_utf8(bytes).map_err(|_| Error::new("DWG_CONVERSION", "Нужен DXF UTF-8"))
     }
-    fn process(&self, dxf: &[u8], decode: bool) -> Result<Vec<u8>> {
+    pub fn inspect(&self, raw: &[u8]) -> Result<(String, String)> {
+        if raw.len() < 64 || !raw.starts_with(b"AC10") {
+            return err("DWG_FORMAT", "No DWG header");
+        }
+        let bytes = self.process(raw, Some("--inspect"))?;
+        if !(33..=32 + 16 * 1024 * 1024).contains(&bytes.len()) {
+            return err("DWG_CONVERSION", "Invalid inspection response");
+        }
+        let (digest, data) = bytes.split_at(32);
+        let hash = digest
+            .iter()
+            .map(|b| format!("{b:02x}"))
+            .collect::<String>();
+        let text = std::str::from_utf8(data)
+            .map_err(|_| Error::new("DWG_CONVERSION", "Expected UTF-8 DXF"))?;
+        Ok((text.to_owned(), hash))
+    }
+    fn process(&self, dxf: &[u8], decode: Option<&str>) -> Result<Vec<u8>> {
         if dxf.len() > 32 * 1024 * 1024 {
             return err("LIMIT", "Файл для адаптера больше 32 МиБ");
         }
@@ -87,10 +104,8 @@ impl Adapter {
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
             .stderr(Stdio::piped());
-        if decode {
-            command
-                .arg("--decode")
-                .env("DOTNET_GCHeapHardLimit", "10000000");
+        if let Some(flag) = decode {
+            command.arg(flag).env("DOTNET_GCHeapHardLimit", "10000000");
         }
         #[cfg(windows)]
         {
@@ -156,7 +171,7 @@ impl Adapter {
 
 impl DwgAdapter for Adapter {
     fn convert(&self, dxf: &[u8]) -> Result<Vec<u8>> {
-        self.process(dxf, false)
+        self.process(dxf, None)
     }
 
     fn verify(&self, bytes: &[u8], _source: &Model) -> Result<()> {

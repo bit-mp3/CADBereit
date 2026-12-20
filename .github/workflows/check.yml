@@ -18,4 +18,19 @@ jobs:
       - run: ./target/debug/cadbereit issue examples/room.ap --dir run/room
       - run: python3 tests/stdio.py ./target/debug/cadbereit
       - run: python3 tests/selection.py ./target/debug/cadbereit
+      - run: python3 tests/reference.py ./target/debug/cadbereit
+      - run: python3 tests/revision.py ./target/debug/cadbereit
+      - run: python3 tests/revise_mcp.py ./target/debug/cadbereit
+      - run: python3 tests/modern.py ./target/debug/cadbereit
+      - run: node tests/edits.mjs
+      - run: node tests/pattern.mjs
+      - run: node tests/sketch.mjs
+      - run: node tests/batch.mjs
+      - run: node tests/symbols.mjs
+      - run: node tests/snap.mjs
+      - run: node tests/construction.mjs
+      - run: node tests/reuse.mjs
+      - run: node tests/floor.mjs
+      - run: node tests/floor_engine.mjs ./target/debug/cadbereit
+      - run: node tests/studio.mjs ./target/debug/cadbereit
       - run: python3 tests/language.py ./target/debug/cadbereit

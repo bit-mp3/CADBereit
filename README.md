@@ -1,19 +1,36 @@
 ![CADBereit](docs/cadbereit.svg)
 
-**Русский** · [English](README.en.md)　 | 　[Скачать для Windows x64](https://github.com/bit-mp3/CADBereit/releases/download/v0.1.0/CADBereit-Windows-x64-0.1.0.zip) · [Посмотреть PDF](docs/samples/workshop.pdf) · [Открыть DWG](https://raw.githubusercontent.com/bit-mp3/CADBereit/main/docs/samples/workshop.dwg)
+**Русский** · [English](README.en.md)
 
 # CADBereit для AutoCAD
 
-**Опишите чертёж в чате и получите редактируемый DWG.** Подключите CADBereit к Claude, Codex, Gemini или GitHub Copilot через MCP. Агент разберёт задание, а CADBereit построит планы, разрезы и инженерные сети, расставит размеры и соберёт листы.
+**Редактируйте DWG и DXF, стройте планы и выпускайте листы из одной модели.** Работайте в локальном редакторе Studio или подключите ИИ-агента через MCP. CADBereit сохраняет правки в отдельную копию и показывает различия между версиями.
 
-> Расширь [кабинет](examples/room.ap) до 7200 мм. Окно оставь по центру. Обнови площадь, план и оба разреза. Отдай DWG и PDF.
+[**Скачать для Windows x64 · 0.3.0**](https://github.com/bit-mp3/CADBereit/releases/download/v0.3.0/CADBereit-Windows-x64-0.3.0.zip) · [Что нового](https://github.com/bit-mp3/CADBereit/releases/tag/v0.3.0) · [Руководство Studio](docs/STUDIO.md) · [Пример DWG](https://raw.githubusercontent.com/bit-mp3/CADBereit/v0.3.0/docs/samples/workshop.dwg) · [Листы в PDF](docs/samples/workshop.pdf)
 
-Площадь изменится с 24 до 28,8 м². Окно переместится вместе с серединой стены. Размеры и разрезы обновятся из той же модели.
+## Первый запуск
 
-**Два способа работы**
+Распакуйте ZIP целиком и запустите `CADBereit.exe`. Studio откроется в браузере с примером фланца. Для работы в редакторе не нужен аккаунт ИИ.
 
-* **С открытым AutoCAD** агент ищет объекты, меняет подписи и атрибуты блоков, правит геометрию на копии DWG и проверяет результат после повторного открытия.
-* **Без AutoCAD** CADBereit строит новый чертёж по сценарию и выпускает DWG, DXF и PDF. Сценарий можно запускать из командной строки без ИИ.
+| Задача | С чего начать |
+| --- | --- |
+| Править готовый чертёж | Выберите **Открыть**. Перетащите вершину или задайте её координаты. Клавиша **L** включает черчение в модели, затем **B** вставляет блок, **X** и **Y** ставят линейные размеры. |
+| Повторить деталь | Выделите объекты и нажмите **R**. Задайте шаг ряда, сетку или угол кругового массива. Проверьте копии до применения. |
+| Создать план этажа | Нажмите **Shift+N**. Переместите перегородку, добавьте дверь и проверьте площади. **Экспорт → Весь комплект ZIP** соберёт план, разрез, фасад и ведомости. |
+| Начать с эскиза | Нажмите **N**, постройте контур и выделите его рамкой. **K** создаёт блок, **B** открывает библиотеку, **E** позволяет изменить геометрию. |
+| Подключить ИИ | Запустите `Start.cmd` и откройте папку `Workspace` в Codex, Claude Code, Gemini CLI или другом клиенте MCP. |
+
+**Для DWG** нужен .NET 8 Runtime x64. CADBereit читает DWG и выпускает новые файлы без AutoCAD. Для записи поддерживаемых изменений в копию готового DWG запустите `Studio-AutoCAD.cmd` на компьютере с установленным AutoCAD. Этот режим использует AutoCAD Core Console. Открывайте через него только доверенные чертежи. Для работы с DXF и PDF достаточно самой сборки.
+
+## Попробуйте на примерах
+
+**Правка готового чертежа.** В [примере с пластиной](docs/REVISIONS.md) команда `inspect` находит слои и блоки фланца. Команда `revise` добавляет пластину 160 × 120 мм, четыре вставки блока и четыре размера. Сначала можно посмотреть результат без записи. Если исходник изменился после проверки, команда остановится.
+
+**План по заданию.** Подключите агента и попросите его изменить [кабинет](examples/room.ap).
+
+> Увеличь ширину кабинета до 7200 мм. Оставь окно по центру. Обнови площадь, план и оба разреза. Сохрани DWG и PDF.
+
+Площадь изменится с 24 до 28,8 м². Положение окна, размеры и разрезы обновятся из той же модели. Для проекта с несколькими помещениями попробуйте [конструктор этажа](docs/STUDIO.md#план-этажа) и [готовую модель](examples/floor-studio.ap).
 
 ## Примеры чертежей
 
@@ -23,13 +40,13 @@
 
 [Водоснабжение и канализация](docs/samples/water.pdf) · [Расходы воздуха](docs/samples/airflow.pdf) · [Кабинет на английском](docs/samples/room-en.pdf)
 
-## Быстрый запуск на Windows
+## Настройка агента на Windows
 
-1. Распакуйте [CADBereit 0.1.0](https://github.com/bit-mp3/CADBereit/releases/download/v0.1.0/CADBereit-Windows-x64-0.1.0.zip) в отдельную папку с правом записи.
+1. Распакуйте сборку Windows x64 в отдельную папку с правом записи.
 2. Запустите `Start.cmd`. В папке `Workspace` появятся примеры и профили для подключения агентов.
 3. Запустите `Demo.cmd` и откройте `sheets.pdf` в новом каталоге `Workspace/issue/demo-*`. Рядом будут модель, DXF, отчёт и изображения листов.
 
-Для DWG нужен **.NET Runtime 8 x64**. Адаптер уже входит в сборку. Генерация DXF, PDF и PNG работает локально без AutoCAD, облачных сервисов и ключей ИИ. Работа с открытым документом в AutoCAD подключается отдельно.
+В базовом режиме агенту доступны `eval`, `inspect`, `tx`, `export` и `revise`. Для управления открытым документом подключите [интеграцию с AutoCAD](docs/AUTOCAD-EDIT.md).
 
 В DWG и DXF CADBereit использует установленные в Windows шрифты GOST B Italic и GOST 2.304 тип А. Если шрифта нет, используется Arial. Шрифты ГОСТ в архив не входят. Встроенный экспорт PDF использует DejaVu Sans. [Настройка листов](docs/SHEETS.md).
 
@@ -81,7 +98,7 @@ cargo build --locked --release -p cadbereit
 ./target/release/cadbereit issue examples/airflow.ap --set Q1=420 --dir run/air
 ```
 
-На Windows команда сборки создаёт cadbereit.exe.
+На Windows команда сборки создаёт `cadbereit.exe`. [Инструкция для DWG, AutoCAD и упаковки Windows](docs/BUILD.md).
 
 ## Правка DWG и управление AutoCAD
 
@@ -108,9 +125,23 @@ cargo test --workspace --locked
 python tests/stdio.py ./target/release/cadbereit
 python tests/selection.py ./target/release/cadbereit
 python tests/language.py ./target/release/cadbereit
+python tests/reference.py ./target/release/cadbereit
+python tests/revision.py ./target/release/cadbereit
+python tests/revise_mcp.py ./target/release/cadbereit
+node tests/edits.mjs
+node tests/pattern.mjs
+node tests/sketch.mjs
+node tests/symbols.mjs
+node tests/snap.mjs
+node tests/construction.mjs
+node tests/reuse.mjs
+node tests/studio.mjs ./target/release/cadbereit
 ```
 
-Для команд Python в Windows добавьте `.exe` к пути программы. Эти три проверки используют стандартную библиотеку Python 3.11 или новее.
+В Windows добавьте `.exe` к пути программы. Эти проверки используют Python 3.11 или новее и Node.js 22 или новее.
+
+- [Просмотр и черчение в Studio](docs/STUDIO.md)
+- [Ведомости, работа с DWG/DXF и источники идей](docs/REFERENCE.md)
 
 - [Язык модели и запросов](docs/LANGUAGE.md)
 - [Листы и основные надписи](docs/SHEETS.md)

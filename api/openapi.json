@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "CADBereit local CAD API",
-    "version": "0.1.0",
+    "version": "0.3.0",
     "description": "Single-operator local service. All CAD paths are relative to the chosen workspace. Input in mm."
   },
   "servers": [
@@ -28,7 +28,7 @@
     "/v1/tools": {
       "get": {
         "operationId": "listCADBereitTools",
-        "description": "Read JSON schemas for eval, inspect, tx and export.",
+        "description": "Read JSON schemas for eval, inspect, tx, export and revise.",
         "responses": {
           "200": {
             "description": "CADBereit JSON result",
@@ -180,7 +180,8 @@
                             "eval",
                             "export",
                             "inspect",
-                            "tx"
+                            "tx",
+                            "revise"
                           ]
                         },
                         "arguments": {

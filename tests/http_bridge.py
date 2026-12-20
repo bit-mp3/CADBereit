@@ -1,5 +1,5 @@
 """Real loopback REST and Streamable HTTP tests. Python MCP SDK, httpx and jsonschema."""
-import asyncio, json, os, re, secrets, shutil, subprocess, sys, tempfile
+import asyncio, hashlib, json, os, re, secrets, shutil, subprocess, sys, tempfile
 from pathlib import Path
 from http.client import HTTPConnection
 from contextlib import contextmanager
@@ -81,7 +81,7 @@ def test(exe,workspace,package,dwg):
         assert response.json()['tools']==json.loads((package/'schemas/tools.en.json').read_bytes())
     with local_server(cmd,env) as base:
         response=httpx.get(base+'/v1/tools',headers={"Authorization":"Bearer "+old},trust_env=False)
-        assert response.status_code==200 and len(response.json()['tools'])==4
+        assert response.status_code==200 and len(response.json()['tools'])==5
     key=secrets.token_hex(32)
     auth={"Authorization":"Bearer "+key}
     env["CADBEREIT_TOKEN"]=key
@@ -116,10 +116,31 @@ def test(exe,workspace,package,dwg):
         request("/v1/run",{"calls":[{"name":"bad","arguments":{}}]},status=400)
         request("/v1/run",{"calls":[{"name":"eval","arguments":{"source":"../test.ap"}}]},status=422)
         assert not (workspace.parent/'test.ap').exists()
-        assert len(request('/v1/tools')['tools'])==4
+        assert len(request('/v1/tools')['tools'])==5
+        # A caller inspects a file in one request, verifies a typed patch
+        # in another and publishes a new copy only while the hash matches.
+        original=(src/"studio/Flange-A.dxf").read_bytes()
+        drawing="base.dxf"
+        (workspace/drawing).write_bytes(original)
+        def revision(name,status=200,**args):
+            return request("/v1/run",dict(calls=[dict(name=name,arguments=args)]),status=status)["results"][0]
+        info=revision("inspect",drawing=drawing,query="editable()")
+        assert info["source_sha256"]==hashlib.sha256(original).hexdigest()
+        args=dict(drawing=drawing,source_sha256=info["source_sha256"],
+                  operations=[dict(op="dimension",layer="Contour",axis="y",start=[0,0],end=[0,180],at=[-20,25])])
+        schema=next(t["inputSchema"] for t in request("/v1/tools")["tools"] if t["name"]=="revise")
+        jsonschema.validate(dict(args,dry_run=True),schema)
+        dry=revision("revise",**args,dry_run=True)
+        assert not dry["committed"] and dry["path"] is None
+        saved=revision("revise",**args,out="check.dxf")
+        assert saved["result_sha256"]==dry["result_sha256"]==hashlib.sha256((workspace/"check.dxf").read_bytes()).hexdigest()
+        assert revision("revise",422,**args,out="check.dxf")["error"]["code"]=="SOURCE_PROTECTED"
+        assert revision("revise",422,**dict(args,source_sha256="0"*64),out="reject.dxf")["error"]["code"]=="SOURCE_CHANGED"
+        assert not (workspace/"reject.dxf").exists() and (workspace/drawing).read_bytes()==original
+        assert revision("inspect",drawing="check.dxf",query='geometry(type="DIMENSION")')["entities"][-1]["measurement"]==180
         spec=request('/openapi.json')
         assert spec["servers"]==[{"url":base}]
-        assert spec["info"]["title"]=="CADBereit local CAD API" and spec["info"]["version"]=="0.1.0"
+        assert spec["info"]["title"]=="CADBereit local CAD API" and spec["info"]["version"]=="0.3.0"
         for url in ('/v1/run','/v1/issue'):
             cfg=spec['paths'][url]['post']['requestBody']['content']['application/json']
             jsonschema.validate(cfg['example'],cfg['schema'])
@@ -143,7 +164,7 @@ def test(exe,workspace,package,dwg):
                         if expected_server=='cadbereit':assert meta.serverInfo.version==spec["info"]["version"]
                         identifier=sid()
                         assert identifier and len(identifier)==64
-                        assert len((await session.list_tools()).tools)==4
+                        assert len((await session.list_tools()).tools)==5
                         async def call(name,**args):
                             response=await session.call_tool(name,args)
                             assert not response.isError,response.content[0].text[:230]

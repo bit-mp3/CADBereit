@@ -2,7 +2,6 @@ use cadbereit_engine::{
     drawing::Style, geom::P, lang::Program, project::*, templates, underlay::Assets,
 };
 use serde_json::{Value, json};
-#[cfg(feature = "share")]
 const ALBUM: &str = include_str!("../../../agents/share/album.ap");
 
 #[test]

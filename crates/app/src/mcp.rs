@@ -68,9 +68,10 @@ fn tools(modern: bool, enable_autocad: bool, en: bool) -> V {
         // validator enforces the exclusive argument pairs for all clients.
         let read = tool["name"] == "inspect";
         let tx = tool["name"] == "tx";
+        let revision = tool["name"] == "revise";
         let schema = &mut tool["inputSchema"];
         schema.as_object_mut().unwrap().remove("oneOf");
-        if modern {
+        if modern && !revision {
             let project = if en {
                 "Project name for the entire task, such as hall_01. Always supply it when working with the model."
             } else {
@@ -108,7 +109,7 @@ fn tools(modern: bool, enable_autocad: bool, en: bool) -> V {
             tool["description"] = V::String(desc);
         }
         tool["annotations"] =
-            json!({"readOnlyHint":read,"destructiveHint":!read,"openWorldHint":false});
+            json!({"readOnlyHint":read,"destructiveHint":!read&&!revision,"openWorldHint":false});
     }
     // The local AutoCAD tool is opt-in. It operates independently of any
     // parametric model, including on the per-request MCP transport.
@@ -282,6 +283,12 @@ impl Server<'_> {
                         return bad(-32602, "Use norms: as a standalone query");
                     }
                     let v = crate::cad::norms(query).unwrap_or_else(|e| json!({"error":e}));
+                    break 'call tool_result(v, None);
+                }
+                if name == "revise" {
+                    let allowed = list.as_array()?.iter().any(|t| t["name"] == "autocad");
+                    let v = crate::revision::mcp(&self.legacy.root, args, allowed)
+                        .unwrap_or_else(|e| json!({"error":e,"committed":false}));
                     break 'call tool_result(v, None);
                 }
                 if name == "autocad" {
@@ -553,7 +560,7 @@ mod tests {
                 };
                 let listing = rpc("tools/list", json!({}));
                 let list = listing["result"]["tools"].as_array().unwrap();
-                assert_eq!(list.len(), if enabled { 5 } else { 4 });
+                assert_eq!(list.len(), if enabled { 6 } else { 5 });
                 let mut call =
                     |args: V| rpc("tools/call", json!({"name":"autocad","arguments":args}));
                 let help = call(json!({"action":"help"}));
@@ -561,7 +568,7 @@ mod tests {
                     assert_eq!(help["error"]["code"], -32602);
                     continue;
                 }
-                assert_eq!(list[4]["name"], "autocad");
+                assert_eq!(list[5]["name"], "autocad");
                 assert_eq!(help["result"]["isError"], false);
                 assert_eq!(help["result"].get("resultType").is_some(), modern);
                 for key in ["project", "request", "patch"] {

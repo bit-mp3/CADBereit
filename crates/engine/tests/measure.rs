@@ -39,7 +39,6 @@ fn moving_anchors_and_projection() {
 }
 #[test]
 fn crossing_leaders() {
-    #[cfg(feature = "share")]
     let p = Project::empty()
         .eval(include_str!("../../../agents/share/workshop.ap"))
         .unwrap();

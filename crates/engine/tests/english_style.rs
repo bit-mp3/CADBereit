@@ -37,15 +37,8 @@ fn russian_sheet_compatibility() {
     let project = Project::empty().eval(&format!("{ROOM}\n{REVIEW}")).unwrap();
     let mut style = serde_json::to_value(Style::default()).unwrap();
     assert!(style.get("language").is_none());
-    // Baseline for the Russian sheet with CADBereit metadata.
-    assert_eq!(
-        project.reviews[0].stamp,
-        if cfg!(feature = "share") {
-            "940f300baab9ad9f"
-        } else {
-            "13777f169ba062a9"
-        }
-    );
+    // Public sheet with a single sill edge and both XDATA sources.
+    assert_eq!(project.reviews[0].stamp, "6f685b5a1ebf18b6");
     style["language"] = "ru".into();
     let explicit = Project::build(
         project.program.clone(),
@@ -72,32 +65,18 @@ fn english_annotations_persist_in_the_saved_project() {
     assert_eq!(project.book, original.book);
     let text = labels(&project);
     let dxf = export(&project, "dxf");
-    let paper: &[&str] = if cfg!(feature = "share") {
-        &[
-            "Floor plan  (1:50)",
-            "Section A-A  (1:50)",
-            "Section B-B  (1:50)",
-            "Format A3",
-            "Sheet",
-            "Sheets",
-            "Stage",
-            "Approval",
-            "A",
-            "B",
-        ]
-    } else {
-        &[
-            "Floor plan",
-            "Section A-A",
-            "Section B-B",
-            "2 m",
-            "DRAWING TITLE",
-            "SCALE",
-            "SHEET",
-            "Dimensions in mm. Levels in m.",
-            "A3   /   Print at 100%",
-        ]
-    };
+    let paper: &[&str] = &[
+        "Floor plan  (1:50)",
+        "Section A-A  (1:50)",
+        "Section B-B  (1:50)",
+        "Format A3",
+        "Sheet",
+        "Sheets",
+        "Stage",
+        "Approval",
+        "A",
+        "B",
+    ];
     for expected in [
         "Office",
         "D-01",
@@ -125,6 +104,50 @@ fn english_annotations_persist_in_the_saved_project() {
     assert!(text.iter().all(|label| !label.contains(',')));
     let updated = project.eval("set W=7200").unwrap();
     assert!(labels(&updated).iter().any(|label| label == "28.80 m²"));
+}
+
+#[test]
+fn english_schedule_text_and_numbers_survive_a_round_trip() {
+    let project = english()
+        .eval(
+            r#"
+rooms = schedule("rooms")
+openings = schedule("openings")
+tables = sheet("A3",scale=50,views=[rooms,openings],title="Schedules")
+"#,
+        )
+        .unwrap();
+    let (project, _) = Project::load(&export(&project, "aproj")).unwrap();
+    let rooms =
+        cadbereit_engine::schedule::table(&project.model, &project.model.views["rooms"]).unwrap();
+    assert_eq!(rooms.columns, ["No.", "Room", "Area"]);
+    assert_eq!(rooms.rows[0], ["101", "Office", "24.00"]);
+    let dxf = export(&project, "dxf");
+    for label in [
+        "Opening schedule",
+        "Room schedule",
+        "Floor area in m²",
+        "Sill",
+        "Width × height",
+    ] {
+        assert!(dxf.lines().any(|line| line == label), "Missing {label}");
+    }
+    assert!(!dxf.chars().any(|c| ('\u{0400}'..='\u{04ff}').contains(&c)));
+}
+
+#[test]
+fn number_only_room_labels_do_not_print_a_name_or_area() {
+    let program = ENGLISH.replace(
+        "labels(\"rooms\", \"openings\")",
+        "labels(\"room_numbers\")",
+    );
+    let project = Project::empty().eval(&program).unwrap();
+    let text = labels(&project);
+    assert!(text.iter().any(|label| label == "101"));
+    assert!(
+        text.iter()
+            .all(|label| label != "Office" && !label.contains('²'))
+    );
 }
 
 #[test]

@@ -1,0 +1,46 @@
+units("mm")
+param W = 10800
+param D = 6200
+param H = 3000
+param T = 240
+param P = 120
+param CX = 5300
+param Y_r = 1860
+param X_r1 = 3520
+param X_r11 = 7140
+floor_level = level(z=0)
+floor_outline = rect((0,0),(W,D))
+shell = wall_ring(floor_outline,side="outside",base=floor_level,height=H,thickness=T)
+slab_low = slab(outer(shell),z0=-200,z1=0)
+slab_high = slab(outer(shell),z0=H,z1=H+200)
+part_r = wall((0,Y_r),(W,Y_r),base=floor_level,height=H,thickness=P)
+part_r1 = wall((X_r1,Y_r+P/2),(X_r1,D),base=floor_level,height=H,thickness=P)
+part_r11 = wall((X_r11,Y_r+P/2),(X_r11,D),base=floor_level,height=H,thickness=P)
+op_01 = door(shell.south,center_x=2500,width=1000,height=2100,sill=0,hinge="start",swing="in",mark="Д-01")
+op_02 = door(part_r,center_x=860,width=900,height=2100,sill=0,hinge="start",swing="out",mark="Д-02")
+op_03 = door(part_r,center_x=4440,width=900,height=2100,sill=0,hinge="start",swing="out",mark="Д-03")
+op_04 = door(part_r,center_x=8060,width=900,height=2100,sill=0,hinge="start",swing="out",mark="Д-04")
+op_05 = window(shell.north,center_x=1730,width=1800,height=1500,sill=900,mark="ОК-01")
+op_06 = window(shell.north,center_x=5300,width=1800,height=1500,sill=900,mark="ОК-02")
+op_07 = window(shell.north,center_x=9000,width=1800,height=1500,sill=900,mark="ОК-03")
+space_r0 = auto_room(at=((0+W)/2,(0+Y_r-P/2)/2),level=floor_level,name="Холл",number="01")
+space_r10 = auto_room(at=((0+X_r1-P/2)/2,(Y_r+P/2+D)/2),level=floor_level,name="Кабинет",number="02")
+space_r110 = auto_room(at=((X_r1+P/2+X_r11-P/2)/2,(Y_r+P/2+D)/2),level=floor_level,name="Переговорная",number="03")
+space_r111 = auto_room(at=((X_r11+P/2+W)/2,(Y_r+P/2+D)/2),level=floor_level,name="Ателье",number="04")
+grid_x1 = axis(x=-T/2,label="1")
+grid_x2 = axis(x=X_r1,label="2")
+grid_x3 = axis(x=X_r11,label="3")
+grid_x4 = axis(x=W+T/2,label="4")
+grid_y1 = axis(y=-T/2,label="А")
+grid_y2 = axis(y=Y_r,label="Б")
+grid_y3 = axis(y=D+T/2,label="В")
+floor_plan = plan(level=floor_level,cut=1200,title="План этажа")
+  | grid("all") | dimensions("overall","grid","openings") | labels("room_numbers")
+cross = section(x=CX,look="west",mark="1-1",title="Разрез 1-1") | elevations("all")
+front = facade(look="south",title="Северный фасад") | elevations("all")
+room_list = schedule("rooms",title="Экспликация помещений")
+opening_list = schedule("openings",title="Ведомость проёмов")
+job = album("builtin",first=3,next=3,locale="ru",code="DEMO-01",object="Учебный пример",organization="",section="АР",stage="",start="01")
+floor01 = sheet("A3",scale=75,views=[floor_plan],title="План этажа")
+floor02 = sheet("A3",scale=75,views=[cross,front],title="Разрез и фасад")
+floor03 = sheet("A3",scale=75,views=[room_list,opening_list],title="Ведомости")

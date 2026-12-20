@@ -1,6 +1,6 @@
-# Подключение к CADBereit 0.1.0 из своих программ
+# Подключение к CADBereit 0.3.0 из своих программ
 
-Соберите проект по [инструкции](../README.md) и создайте Workspace командой `./target/release/cadbereit setup --workspace Workspace`.
+В готовой поставке для Windows запустите `Start.cmd`. При работе с исходниками [соберите проект](../docs/BUILD.md) и создайте Workspace командой `./target/release/cadbereit setup --workspace Workspace`.
 
 Язык справки можно выбрать командой `cadbereit --lang en --help` или переменной `CADBEREIT_LANG=ru`. Для англоязычных описаний инструментов REST и MCP запустите HTTP-сервер с параметром `--lang en`. Имена инструментов и формат данных сохраняются.
 
@@ -59,12 +59,14 @@ node api/server.mjs --root Workspace --port 8765 --dwg
 | Вызов | Результат |
 | --- | --- |
 | `GET /openapi.json` | Описание локального API. Копия в [openapi.json](openapi.json) |
-| `GET /v1/tools` | Схемы четырёх инструментов |
+| `GET /v1/tools` | Схемы пяти инструментов |
 | `POST /v1/issue` | Один выпуск с проверками |
 | `POST /v1/run` | Последовательность от 1 до 32 вызовов в одном новом процессе |
 | `POST /mcp` | MCP через [Streamable HTTP](https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/streamable-http) с ответами JSON |
 
 Адреса запросов остались прежними. Если ваш клиент разбирает первую строку запуска, теперь она начинается с `CADBereit http://127.0.0.1:`. При повторной генерации клиента из OpenAPI учитывайте новые имена операций `listCADBereitTools` и `runCADBereitTools`.
+
+Для [правки существующего DXF](../docs/REVISIONS.md) вызовите в `/v1/run` сначала `inspect` с `drawing` и `query="editable()"`. В следующем запросе передайте `revise` с `drawing`, полученным `source_sha256`, массивом `operations` и `dry_run=true`. Для записи замените `dry_run` на `out` с новым именем. Проект `project` не нужен. Режим HTTP не запускает AutoCAD для записи существующего DWG.
 
 Тело для `/v1/issue` можно передать в таком виде.
 

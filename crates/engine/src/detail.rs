@@ -36,7 +36,7 @@ impl Model {
             "line" => {
                 c.check(2, 2, keys)?;
                 let (a, b) = (point(0)?, point(1)?);
-                positive((b - a).len(), "line")?;
+                positive(checked_span(a, b), "line")?;
                 Line(a, b)
             }
             "circle" => {
@@ -73,7 +73,7 @@ impl Model {
                 }
                 if pts.len() < if closed { 3 } else { 2 }
                     || pts.len() > 1024
-                    || pts.windows(2).any(|p| (p[1] - p[0]).len() < 0.001)
+                    || pts.windows(2).any(|p| checked_span(p[0], p[1]) < 0.001)
                 {
                     return err("POLYLINE", "Требуются различные вершины, до 1024 точек");
                 }

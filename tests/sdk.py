@@ -10,7 +10,7 @@ async def run():
         async with stdio_client(params) as streams:
             async with ClientSession(*streams) as s:
                 meta=await s.initialize()
-                assert {t.name for t in (await s.list_tools()).tools}=={"eval","inspect","tx","export"}
+                assert {t.name for t in (await s.list_tools()).tools}=={"eval","inspect","tx","export","revise"}
                 shared=(await s.call_tool("inspect",arguments={"topic":"environment"})).structuredContent["catalog"] in {"CADBereit","CADBereit"}
                 code=Path("agents/share/workshop.ap" if shared else "examples/workshop.ap").read_text(encoding="utf-8")
                 r=await s.call_tool("eval",arguments={"code":code})

@@ -152,7 +152,7 @@ def compare(reference, candidate):
         wrong = sorted(name for name, schema in expected.items() if name in data and data[name] != schema)
         require(not missing and not wrong, f"{key}: missing {missing}, different {wrong}")
     extra = sorted(candidate["tools"].keys() - reference["tools"].keys())
-    require({"eval", "inspect", "tx", "export"} <= set(extra),
+    require({"eval", "inspect", "tx", "export", "revise"} <= set(extra),
             f"Missing CADBereit operations, got {extra}")
     return extra
 

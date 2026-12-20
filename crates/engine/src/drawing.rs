@@ -51,7 +51,7 @@ impl Language {
         *self == Self::Ru
     }
 
-    fn decimal(self, value: &str) -> String {
+    pub(crate) fn decimal(self, value: &str) -> String {
         match self {
             Self::Ru => value.replace('.', ","),
             Self::En => value.to_owned(),
@@ -432,10 +432,29 @@ pub fn draft(m: &Model, v: &View, g: &Geometry, scale: f64, style: &Style) -> Re
             }
         }
     }
+    // At a window the near face of the wall below the cut may coincide
+    // exactly with the sill. Keep one edge and retain both XDATA sources.
+    let segment = |a: P, b: P| {
+        let (a, b) = (a.key(), b.key());
+        (a.min(b), a.max(b))
+    };
+    let mut sills = Map::new();
+    if v.kind == "plan" {
+        for id in &g.openings {
+            let opening = &m.openings[id];
+            if opening.kind == "window" {
+                sills.insert(segment(opening.a, opening.b), id);
+            }
+        }
+    }
     for (id, r) in &g.projection {
         for ring in r.iter().flatten() {
             for (a, b) in edges(ring) {
-                d.line(id, "view", "projection", a, b)
+                if let Some(window) = sills.get(&segment(a, b)) {
+                    d.line(&format!("{id},{window}"), "view", "sill", a, b);
+                } else {
+                    d.line(id, "view", "projection", a, b);
+                }
             }
         }
     }
@@ -691,6 +710,8 @@ fn plan(d: &mut Drawing, m: &Model, v: &View, g: &Geometry, style: &Style) -> Re
                 p - u - Y * (h * 3.6),
                 p + u - Y * (h * 3.6),
             )
+        } else if v.has("labels", "room_numbers") && !r.number.is_empty() {
+            d.text(&r.id, "accent", r.label, &r.number, h * 1.25)
         }
     }
     for host in hosts {

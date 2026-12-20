@@ -38,12 +38,27 @@ def test(exe,folder):
             call("tools/list",{'_meta':{'io.modelcontextprotocol/protocolVersion':'2026-07-28'}},version=None,err=-32602)
             assert "2026-07-28" in call("tools/list",version="2099-01-01",err=-32022)["data"]["supported"]
             tools=call("tools/list")
-            assert len(tools['tools'])==4 and tools['cacheScope']=="private"
+            assert len(tools['tools'])==5 and tools['cacheScope']=="private"
             for t in tools['tools']:
+                if t['name']=="revise":
+                    assert 'project' not in t['inputSchema']['properties']
+                    assert 'source_sha256' in t['inputSchema']['required']
+                    continue
                 assert 'project'in t['inputSchema']['properties']
                 assert ("project" in t["inputSchema"].get("required",[]))==(t["name"]!="inspect")
                 assert not set(t['inputSchema'])&{'oneOf','allOf','anyOf'}
             assert 'dwg' in tool("inspect",topic="environment")
+            drawing="example.dxf"
+            (folder/drawing).write_bytes((src/"studio/Flange-A.dxf").read_bytes())
+            info=tool("inspect",drawing=drawing,query="editable()")
+            assert info["additions"]["dimension"] and info["additions"]["dimension_style"]=="Standard"
+            args=dict(drawing=drawing,source_sha256=info["source_sha256"],
+                      operations=[dict(op="dimension",axis="x",start=[0,5],end=[300,5],at=[135,-35],layer="Contour")])
+            preview=tool("revise",**args,dry_run=True)
+            saved=tool("revise",**args,out="sized.dxf")
+            assert len(saved["verified"]["created"])==1 and preview["result_sha256"]==saved["result_sha256"]
+            checked=tool("inspect",drawing="sized.dxf",query='geometry(type="DIMENSION")')
+            assert checked["entities"][-1]["measurement"]==300
             assert len(tool("inspect","notyet",query="templates")["forms"])>=2
             assert "code" in tool("inspect",topic="album")
             later=tool("inspect",topic="continuation")["code"]
@@ -71,7 +86,7 @@ def test(exe,folder):
             call("tools/call",dict(name='eval',arguments=dict(project='../bad',code='set W=1')),err=-32602)
             call("initialize",dict(protocolVersion="2025-11-25",capabilities={},clientInfo={"name":"legacy","version":"1"}),version=None)
             call("notifications/initialized",version=None,notify=True)
-            assert len(call("tools/list",version=None)['tools'])==4
+            assert len(call("tools/list",version=None)['tools'])==5
             r=call("tools/call",dict(name="inspect",arguments={}),version=None)
             assert r["structuredContent"]["rev"]==0
             assert tool("inspect","B",id="room1",query="area")["area"]==24

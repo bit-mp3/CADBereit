@@ -20,7 +20,7 @@ export function checkJson(value,depth=0){
     }
   }
 }
-export const toolNames = ["inspect","eval","export","tx"];
+export const toolNames = ["inspect","eval","export","tx","revise"];
 export function settings({root,dwg=false,exe}={}) {
   if(!root || !statSync(root).isDirectory()) throw problem(400,"WORKSPACE_REQUIRED");
   const directory=realpathSync(resolve(root));
@@ -115,7 +115,7 @@ export class Client {
     try{return await result}finally{--this.#pending;this.lastUsed=Date.now()}
   }
   async initialize(){
-    const reply=await this.request(jsonrpc(++this.#seq,"initialize",{protocolVersion:"2025-11-25",capabilities:{},clientInfo:{name:"cadbereit-local",version:"0.1.0"}}));
+    const reply=await this.request(jsonrpc(++this.#seq,"initialize",{protocolVersion:"2025-11-25",capabilities:{},clientInfo:{name:"cadbereit-local",version:"0.3.0"}}));
     if(!reply?.result?.serverInfo) throw problem(502,"INITIALIZATION_FAILED");
     await this.request(jsonrpc(undefined,"notifications/initialized"));
     return reply.result;

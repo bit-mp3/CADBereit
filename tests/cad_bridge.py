@@ -20,7 +20,7 @@ MODERN = {
     "io.modelcontextprotocol/protocolVersion": "2026-07-28",
     "io.modelcontextprotocol/clientCapabilities": {},
 }
-COMPACT = {"search_tools", "describe_tool", "call_tool", "inspect", "eval", "tx", "export"}
+COMPACT = {"search_tools", "describe_tool", "call_tool", "inspect", "eval", "tx", "export", "revise"}
 
 
 def execute(exe, root, command, *args, wire=b"", expected=0):
@@ -111,7 +111,7 @@ def compact(exe, root, modern):
     init, listing, native, search, description, *calls = results
     require({"tools", "prompts", "resources"} <= init["capabilities"].keys(), "Missing discovery")
     tools = listing["tools"]
-    require(len(tools) == 7 and {t["name"] for t in tools} == COMPACT, "Wrong compact catalog")
+    require(len(tools) == 8 and {t["name"] for t in tools} == COMPACT, "Wrong compact catalog")
     for r in [native, search, description, *calls[:-2], calls[-1]]:
         check_call(r)
     environment = native["structuredContent"]

@@ -76,7 +76,10 @@ impl Project {
     ) -> Result<(Self, u64)> {
         let snap: Snapshot =
             serde_json::from_str(data).map_err(|e| Error::new("SNAPSHOT", e.to_string()))?;
-        if !matches!(snap.format.as_str(), "CADBereit" | "ArchiPipe") || snap.version != 1 || snap.rev > 9_007_199_254_000_000 {
+        if !matches!(snap.format.as_str(), "CADBereit" | "ArchiPipe")
+            || snap.version != 1
+            || snap.rev > 9_007_199_254_000_000
+        {
             return err("SNAPSHOT_VERSION", "Нужен снимок CADBereit v1");
         }
         let p = Program::default().apply(&snap.source)?;

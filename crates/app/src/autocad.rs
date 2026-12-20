@@ -64,7 +64,28 @@ fn normalize(root: &Root, mut q: Value) -> Result<Value> {
         }
         let ops = json_input(root, path.as_str().ok_or_else(invalid)?)?;
         q.as_object_mut().unwrap().remove("patch");
-        q["operations"] = ops;
+        if ops.is_object() {
+            // An inspect report can be used as a CLI patch without manually
+            // copying handles. Keep both input identity and the operation guard.
+            let digest = ops["source_sha256"].as_str().ok_or_else(invalid)?;
+            let operations = ops["proposal"]["operations"]
+                .as_array()
+                .ok_or_else(invalid)?;
+            if ops["drawing"] != q["drawing"]
+                || ops["committed"] != false
+                || q.get("source_sha256")
+                    .is_some_and(|s| !s.as_str().is_some_and(|s| s.eq_ignore_ascii_case(digest)))
+                || !operations
+                    .iter()
+                    .all(|op| matches!(op["op"].as_str(), Some("copy" | "set_attribute")))
+            {
+                return Err(invalid());
+            }
+            q["source_sha256"] = json!(digest);
+            q["operations"] = json!(operations);
+        } else {
+            q["operations"] = ops;
+        }
     }
     if let Some(path) = q.get("manifest") {
         if q["action"] != "sheets" || q.get("book").is_some() {

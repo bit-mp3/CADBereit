@@ -75,14 +75,14 @@
   },
   {
     "name": "inspect",
-    "description": "CADBereit. Start with topic=environment, guide, workflow, sample or overview. For title blocks use topic=album, topic=continuation, topic=paper, query=templates and query=sheets. Use query=layers to list layers and entities(...) to find entities by layer, type, text or attributes. Pass drawing to inspect a DXF or DWG. See topic=selection. To search blocks, supply library, part of the name in query and a starting offset.",
+    "description": "CADBereit. Start with topic=environment, guide, workflow, sample or overview. For title blocks use topic=album, topic=continuation, topic=paper, query=templates and query=sheets. For existing files pass drawing and query. See topic=selection and topic=reference. Use layers, entities, geometry, classify, editable, inventory, audit, compare, groups, assemblies or attributes. To search blocks, supply library, part of the name in query and a starting offset.",
     "inputSchema": {
       "type": "object",
       "properties": {
         "drawing": {
           "type": "string",
           "minLength": 1,
-          "description": "Read a DXF or DWG inside the project root without loading it into the project. Use layers or entities(...)."
+          "description": "Read a DXF or DWG inside the project root without changing the model. For inventory, a JSON manifest with up to 16 drawings is also supported."
         },
         "library": {
           "type": "string",
@@ -199,6 +199,213 @@
           ]
         }
       ]
+    }
+  },
+  {
+    "name": "revise",
+    "description": "Edit an existing drawing by handle without a model session. Inspect geometry() first. Pass source_sha256 and either dry_run=true or out pointing to a new file. Text DXF is built in. DWG requires the Windows package, --autocad and trusted=true.",
+    "inputSchema": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "drawing",
+        "source_sha256",
+        "operations"
+      ],
+      "properties": {
+        "drawing": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Relative .dxf or .dwg path inside the workspace."
+        },
+        "source_sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-fA-F]{64}$",
+          "description": "Exact source SHA-256 from inspect."
+        },
+        "out": {
+          "type": "string",
+          "minLength": 1,
+          "description": "New path with the same extension. Existing files are protected."
+        },
+        "dry_run": {
+          "type": "boolean",
+          "description": "Run the complete verification without publishing a copy."
+        },
+        "trusted": {
+          "type": "boolean",
+          "description": "Only for a trusted DWG that the operator permits opening in AutoCAD."
+        },
+        "operations": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 256,
+          "description": "Use old and value for a string, radius, height, layer or XY vertex list. set_polyline requires the original closed flag. For move use the original XY anchor in old and signed XY delta. For set_attribute include tag. To add in model space, omit handle and old, supply an existing unlocked layer and the geometry. Use start/end for line, points and closed for polyline, center and radius for circle, plus start_degrees/end_degrees for arc, at and height and value for text, at and block for a local INSERT. Optional degrees and factor. Use dimension with start, end, axis (x or y), and at for the dimension line. Optional height sets its text size in model units. Use inspect with editable() to discover supported additions, layers and local blocks.",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "op"
+            ],
+            "properties": {
+              "op": {
+                "type": "string",
+                "enum": [
+                  "set_line",
+                  "set_polyline",
+                  "set_layer",
+                  "set_text_height",
+                  "set_text",
+                  "set_attribute",
+                  "set_radius",
+                  "move",
+                  "line",
+                  "polyline",
+                  "circle",
+                  "arc",
+                  "text",
+                  "insert",
+                  "dimension"
+                ]
+              },
+              "handle": {
+                "type": "string",
+                "pattern": "^[0-9a-fA-F]{1,16}$"
+              },
+              "tag": {
+                "type": "string"
+              },
+              "closed": {
+                "type": "boolean"
+              },
+              "old": {
+                "type": [
+                  "string",
+                  "number",
+                  "array"
+                ]
+              },
+              "value": {
+                "type": [
+                  "string",
+                  "number",
+                  "array"
+                ]
+              },
+              "delta": {
+                "type": "array",
+                "minItems": 2,
+                "maxItems": 2,
+                "items": {
+                  "type": "number"
+                }
+              },
+              "layer": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 255
+              },
+              "block": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 255
+              },
+              "start": {
+                "type": "array",
+                "minItems": 2,
+                "maxItems": 2,
+                "items": {
+                  "type": "number",
+                  "minimum": -1000000000,
+                  "maximum": 1000000000
+                }
+              },
+              "end": {
+                "type": "array",
+                "minItems": 2,
+                "maxItems": 2,
+                "items": {
+                  "type": "number",
+                  "minimum": -1000000000,
+                  "maximum": 1000000000
+                }
+              },
+              "at": {
+                "type": "array",
+                "minItems": 2,
+                "maxItems": 2,
+                "items": {
+                  "type": "number",
+                  "minimum": -1000000000,
+                  "maximum": 1000000000
+                }
+              },
+              "center": {
+                "type": "array",
+                "minItems": 2,
+                "maxItems": 2,
+                "items": {
+                  "type": "number",
+                  "minimum": -1000000000,
+                  "maximum": 1000000000
+                }
+              },
+              "points": {
+                "type": "array",
+                "minItems": 2,
+                "maxItems": 1024,
+                "items": {
+                  "type": "array",
+                  "minItems": 2,
+                  "maxItems": 2,
+                  "items": {
+                    "type": "number",
+                    "minimum": -1000000000,
+                    "maximum": 1000000000
+                  }
+                }
+              },
+              "radius": {
+                "type": "number",
+                "exclusiveMinimum": 1e-7,
+                "maximum": 1000000000
+              },
+              "height": {
+                "type": "number",
+                "exclusiveMinimum": 1e-7,
+                "maximum": 1000000000
+              },
+              "degrees": {
+                "type": "number",
+                "minimum": 0,
+                "exclusiveMaximum": 360
+              },
+              "start_degrees": {
+                "type": "number",
+                "minimum": 0,
+                "exclusiveMaximum": 360
+              },
+              "end_degrees": {
+                "type": "number",
+                "minimum": 0,
+                "exclusiveMaximum": 360
+              },
+              "factor": {
+                "type": "number",
+                "minimum": 0.000001,
+                "maximum": 1000000
+              },
+              "axis": {
+                "type": "string",
+                "enum": [
+                  "x",
+                  "y"
+                ]
+              }
+            }
+          }
+        }
+      }
     }
   }
 ]
