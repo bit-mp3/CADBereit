@@ -2,6 +2,12 @@ mod metrics;
 use crate::geom::*;
 use metrics::{DRAWING, Font, STAMP};
 use std::fmt::{Display, Write};
+
+pub(crate) fn label_half(s: &str, h: f64, stamp: bool) -> f64 {
+    let font = if stamp { &STAMP } else { &DRAWING };
+    font.label(s, h).1
+}
+
 #[derive(Default)]
 pub struct Tags(pub String);
 impl Tags {
@@ -207,6 +213,7 @@ struct Space {
 }
 struct Writer<'a> {
     override_color: i16,
+    monochrome: bool,
     style: &'a Style,
     handles: Handles,
     blocks: Vec<Block>,
@@ -286,6 +293,9 @@ impl Writer<'_> {
         e: &Entity,
         info: Option<(&str, &Item)>,
     ) {
+        if self.monochrome && matches!(e, Fill(_, color) if !solid_ink(*color)) {
+            return;
+        }
         let owner = self.blocks[block].id.clone();
         let handle = self.handles.next();
         let mut t = Tags::default();
@@ -300,8 +310,13 @@ impl Writer<'_> {
             Library(..) | Symbol { .. } | Mark(..) => "INSERT",
         };
         t.begin(ty, &handle, &owner, layer, paper);
+        if info.is_some_and(|(_, item)| item.role == "level_tip") {
+            t.tag(370, 50);
+        }
         if self.override_color != 256 {
-            t.tag(62, self.override_color);
+            if !self.monochrome {
+                t.tag(62, self.override_color);
+            }
             if self.override_color == 6 {
                 t.tag(6, "CS_AXIS");
                 t.tag(370, 13)
@@ -329,7 +344,9 @@ impl Writer<'_> {
                 t.tag(51, b.rem_euclid(360.))
             }
             Fill(v, color) => {
-                t.tag(420, color);
+                if !self.monochrome {
+                    t.tag(420, color);
+                }
                 t.hatch(&vec![v.clone()], 0.)
             }
             Hatch(r, pitch) => t.hatch(r, *pitch),
@@ -1012,6 +1029,7 @@ pub fn export(book: &Book, style: &Style, view: Option<&str>) -> Result<Vec<u8>>
     }
     let mut w = Writer {
         override_color: 256,
+        monochrome: style.monochrome(),
         style,
         handles: Handles(256),
         blocks: vec![],

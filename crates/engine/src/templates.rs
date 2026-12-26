@@ -163,6 +163,7 @@ pub fn built_in() -> Value {
 }
 pub fn install_layers(style: &mut Style, stamp: &Stamp) {
     let frame = stamp.weight;
+    let mono = style.monochrome();
     for (key, name, w, ink) in [
         ("ap_stamp", "AP-STAMP", 50, "182F3D"),
         ("ap_rules", "AP-STAMP-LINES", 25, "182F3D"),
@@ -178,7 +179,7 @@ pub fn install_layers(style: &mut Style, stamp: &Stamp) {
         style.layers.entry(key).or_insert(Layer {
             name,
             width: w as f64 / 100.,
-            ink: ink.into(),
+            ink: if mono { "000000" } else { ink }.into(),
             line: "Continuous".into(),
         });
     }

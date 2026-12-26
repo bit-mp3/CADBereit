@@ -1,4 +1,4 @@
-# Подключение к CADBereit 0.3.0 из своих программ
+# Подключение к CADBereit 0.4.0 из своих программ
 
 В готовой поставке для Windows запустите `Start.cmd`. При работе с исходниками [соберите проект](../docs/BUILD.md) и создайте Workspace командой `./target/release/cadbereit setup --workspace Workspace`.
 

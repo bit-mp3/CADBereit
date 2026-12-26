@@ -9,7 +9,7 @@ const {values}=parseArgs({options:{
   lang:{type:"string"},root:{type:"string"},port:{type:"string",default:"8765"},dwg:{type:"boolean"},help:{type:"boolean"},
 }});
 if(values.help){
-  console.log("CADBereit 0.3.0. Set CADBEREIT_TOKEN to a random 64-digit hex string. Run node api/server.mjs --root Workspace [--dwg] [--port 8765] [--lang ru|en]");
+  console.log("CADBereit 0.4.0. Set CADBEREIT_TOKEN to a random 64-digit hex string. Run node api/server.mjs --root Workspace [--dwg] [--port 8765] [--lang ru|en]");
   process.exit(0);
 }
 const language=(values.lang ?? process.env.CADBEREIT_LANG ?? "ru").toLowerCase().split(/[-_]/)[0];

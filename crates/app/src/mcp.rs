@@ -260,6 +260,12 @@ impl Server<'_> {
                 }) {
                     return bad(-32602, "Invalid arguments");
                 }
+                if name == "batch" {
+                    let allowed = list.as_array()?.iter().any(|t| t["name"] == "autocad");
+                    let value = crate::batch::run(self.legacy, args, allowed)
+                        .unwrap_or_else(|e| json!({"error":e,"complete":false}));
+                    break 'call tool_result(value, None);
+                }
                 if name == "nanocad_convert" {
                     let (Some(root), Some(src), Some(out)) =
                         (&self.nano, args["source"].as_str(), args["out"].as_str())
@@ -299,9 +305,14 @@ impl Server<'_> {
                     break 'call tool_result(v, None);
                 }
                 let project = args.as_object_mut()?.remove("project");
-                let Ok(a) = serde_json::from_value::<Args>(args) else {
+                let quality = list.as_array()?.iter().any(|t| t["name"] == "autofix");
+                let allow_plot = list.as_array()?.iter().any(|t| t["name"] == "autocad");
+                let Ok(mut a) = serde_json::from_value::<Args>(args) else {
                     return bad(-32602, "Invalid arguments");
                 };
+                let name = if name == "draw" { "eval" } else { name };
+                a.quality = quality;
+                let environment = a.topic.as_deref() == Some("environment");
                 let static_query = a.query.as_deref().is_some_and(|q| {
                     matches!(q, "templates" | "blocks")
                         || q.starts_with("template:")
@@ -381,10 +392,37 @@ impl Server<'_> {
                 if let Some(key) = project {
                     v["project"] = key
                 }
+                if environment && name == "inspect" && v.get("error").is_none() {
+                    if quality {
+                        v["profile"] = json!(crate::batch::PROFILE);
+                    }
+                    v["server"] = json!("CADBereit");
+                    v["quality"] = json!(quality);
+                    v["autocad_enabled"] = json!(allow_plot);
+                    v["cad_bridge"] = json!(self.cad.is_some());
+                    v["tools"] = json!(
+                        list.as_array()?
+                            .iter()
+                            .map(|t| &t["name"])
+                            .collect::<Vec<_>>()
+                    );
+                }
                 tool_result(v, img)
             }
             _ => return bad(-32601, "Method not found"),
         };
+        if matches!(method, "initialize" | "server/discover")
+            && list.as_array()?.iter().any(|t| t["name"] == "autofix")
+        {
+            let help = crate::tr(
+                "Режим проверки. draw создаёт модель, check находит пересечения, preview показывает результат исправлений. export исправляет копию. Для печати одного вида в AutoCAD используйте proof=true, если доступно. Статус layout_only не подтверждает печать.",
+                "Use draw to build, check for overlaps, preview for a corrected view. Export repairs a copy. Use proof=true when available for an AutoCAD model plot. layout_only does not certify the plot.",
+            );
+            result["instructions"] = json!(format!(
+                "{} {help}",
+                result["instructions"].as_str().unwrap_or_default()
+            ));
+        }
         if matches!(method, "initialize" | "server/discover")
             && let Some(cad) = &self.cad
         {
@@ -408,10 +446,14 @@ pub fn serve(
     enable_autocad: bool,
     cad: Option<crate::cad::Bridge>,
     nano: Option<String>,
+    quality: bool,
 ) -> io::Result<()> {
     let en = crate::english();
     let combined = |modern| {
         let mut all = tools(modern, enable_autocad, en);
+        if quality {
+            crate::quality::extend(&mut all, enable_autocad, en);
+        }
         if nano.is_some() {
             all.as_array_mut().unwrap().push(nanocad_tool(en));
         }

@@ -1,4 +1,4 @@
-# Сборка CADBereit 0.3.0
+# Сборка CADBereit 0.4.0
 
 [English](#english) · [Интерфейс Studio](STUDIO.md) · [API](../api/README-RU.md)
 
@@ -71,12 +71,12 @@ cargo build --locked --release -p cadbereit
 Расположите официальный [архив Node.js для Windows x64](https://nodejs.org/dist/v24.24.0/node-v24.24.0-win-x64.zip) в каталоге сборки. Файл результата должен быть новым.
 
 ```powershell
-python tools/package_windows.py --exe target/release/cadbereit.exe --dwg target/release/dwg --autocad target/release/autocad --node-zip node-v24.24.0-win-x64.zip --out CADBereit-Windows-x64-0.3.0.zip
+python tools/package_windows.py --exe target/release/cadbereit.exe --dwg target/release/dwg --autocad target/release/autocad --node-zip node-v24.24.0-win-x64.zip --out CADBereit-Windows-x64-0.4.0.zip
 ```
 
 Без `--node-zip` скрипт собирает облегчённый вариант. Команды Studio будут искать установленный `%ProgramFiles%\nodejs\node.exe`. Скрипт сверяет версии, контрольные суммы и состав поставки, создаёт временный DWG и проверяет его повторным чтением. Проверка протокола второго адаптера отклоняет некорректный запрос до обращения к COM. В ZIP находится `SHA256SUMS` для проверки файлов после распаковки.
 
-При выпуске из Git используйте `python tools/package_source.py --out CADBereit-Source-0.3.0.zip`. Собираются файлы из индекса Git с актуальным содержимым на диске. Перед выпуском проверьте список изменений. Для новых файлов и локальных сборок предусмотрен явный список `--include-list`, один путь относительно корня проекта в строке.
+При выпуске из Git используйте `python tools/package_source.py --out CADBereit-Source-0.4.0.zip`. Собираются файлы из индекса Git с актуальным содержимым на диске. Перед выпуском проверьте список изменений. Для новых файлов и локальных сборок предусмотрен явный список `--include-list`, один путь относительно корня проекта в строке.
 
 ## English
 

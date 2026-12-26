@@ -17,18 +17,26 @@ struct Stroke {
 }
 fn flatten(c: &Canvas, style: &Style) -> Result<Vec<Stroke>> {
     let mut result = vec![];
+    let mono = style.monochrome();
     for item in &c.items {
         crate::budget::spend(5)?;
         let l = &style.layers[&item.layer];
         let rgb = if let Fill(_, color) = &item.entity {
-            *color
+            if mono && !solid_ink(*color) {
+                continue;
+            }
+            if mono { 0 } else { *color }
         } else {
             l.rgb()
         };
         let mut push = |op| {
             result.push(Stroke {
                 rgb,
-                w: l.width,
+                w: if item.role == "level_tip" {
+                    0.5
+                } else {
+                    l.width
+                },
                 op,
             })
         };

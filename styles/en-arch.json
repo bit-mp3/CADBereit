@@ -5,110 +5,110 @@
   "margin": 9,
   "stamp": "CADBereit",
   "layers": {
-    "object":{"name":"A-EQUIP","width":0.25,"ink":"24506B","line":"Continuous"},
-    "cs_vent":{"name":"CS-VENT","width":0.23,"ink":"182F3D","line":"Continuous"},
-    "cs_heat":{"name":"CS-HEAT","width":0.23,"ink":"182F3D","line":"Continuous"},
-    "cs_axis":{"name":"CS-AXIS","width":0.13,"ink":"CC4AC8","line":"CENTER"},
-    "cs_supply":{"name":"CS-SUPPLY","width":0.20,"ink":"CC2929","line":"Continuous"},
-    "cs_return":{"name":"CS-RETURN","width":0.20,"ink":"2250AD","line":"Continuous"},
-    "duct_note":{"name":"M-NOTE","width":0.18,"ink":"0B5875","line":"Continuous"},
-    "pipe_note":{"name":"P-NOTE","width":0.18,"ink":"8E3916","line":"Continuous"},
-    "duct":{"name":"M-DUCT","width":0.35,"ink":"0B6D8F","line":"Continuous"},
-    "pipe":{"name":"P-SANR","width":0.35,"ink":"A14D23","line":"Continuous"},
+    "object":{"name":"A-EQUIP","width":0.25,"ink":"000000","line":"Continuous"},
+    "cs_vent":{"name":"CS-VENT","width":0.23,"ink":"000000","line":"Continuous"},
+    "cs_heat":{"name":"CS-HEAT","width":0.23,"ink":"000000","line":"Continuous"},
+    "cs_axis":{"name":"CS-AXIS","width":0.13,"ink":"000000","line":"CENTER"},
+    "cs_supply":{"name":"CS-SUPPLY","width":0.20,"ink":"000000","line":"Continuous"},
+    "cs_return":{"name":"CS-RETURN","width":0.20,"ink":"000000","line":"Continuous"},
+    "duct_note":{"name":"M-NOTE","width":0.18,"ink":"000000","line":"Continuous"},
+    "pipe_note":{"name":"P-NOTE","width":0.18,"ink":"000000","line":"Continuous"},
+    "duct":{"name":"M-DUCT","width":0.35,"ink":"000000","line":"Continuous"},
+    "pipe":{"name":"P-SANR","width":0.35,"ink":"000000","line":"Continuous"},
     "wall": {
       "name": "A-WALL-CUT",
       "width": 0.5,
-      "ink": "162B38",
+      "ink": "000000",
       "line": "Continuous"
     },
     "view": {
       "name": "A-WALL-VIEW",
       "width": 0.25,
-      "ink": "59707C",
+      "ink": "000000",
       "line": "Continuous"
     },
     "slab": {
       "name": "A-SLAB",
       "width": 0.5,
-      "ink": "203844",
+      "ink": "000000",
       "line": "Continuous"
     },
     "door": {
       "name": "A-DOOR",
       "width": 0.25,
-      "ink": "165F6A",
+      "ink": "000000",
       "line": "Continuous"
     },
     "window": {
       "name": "A-WIND",
       "width": 0.25,
-      "ink": "165F6A",
+      "ink": "000000",
       "line": "Continuous"
     },
     "grid": {
       "name": "A-GRID",
       "width": 0.18,
-      "ink": "738991",
+      "ink": "000000",
       "line": "CENTER"
     },
     "hatch": {
       "name": "A-HATCH",
       "width": 0.13,
-      "ink": "7A949B",
+      "ink": "000000",
       "line": "Continuous"
     },
     "dim": {
       "name": "A-DIMS",
       "width": 0.18,
-      "ink": "334D5E",
+      "ink": "000000",
       "line": "Continuous"
     },
     "text": {
       "name": "A-TEXT",
       "width": 0.18,
-      "ink": "162B38",
+      "ink": "000000",
       "line": "Continuous"
     },
     "section": {
       "name": "A-SECT",
       "width": 0.25,
-      "ink": "00716E",
+      "ink": "000000",
       "line": "Continuous"
     },
     "level": {
       "name": "A-LEVEL",
       "width": 0.18,
-      "ink": "135F65",
+      "ink": "000000",
       "line": "Continuous"
     },
     "sheet": {
       "name": "A-SHEET",
       "width": 0.25,
-      "ink": "183646",
+      "ink": "000000",
       "line": "Continuous"
     },
     "fine": {
       "name": "A-FINE",
       "width": 0.13,
-      "ink": "9BAFB4",
+      "ink": "000000",
       "line": "Continuous"
     },
     "accent": {
       "name": "A-ACCENT",
       "width": 0.35,
-      "ink": "006B68",
+      "ink": "000000",
       "line": "Continuous"
     },
     "hidden": {
       "name": "A-OVERHEAD",
       "width": 0.18,
-      "ink": "85969F",
+      "ink": "000000",
       "line": "DASHED"
     },
     "ref": {
       "name": "A-UNDERLAY",
       "width": 0.13,
-      "ink": "A3B1B6",
+      "ink": "000000",
       "line": "Continuous"
     }
   }

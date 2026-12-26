@@ -119,6 +119,12 @@ pub fn spec(topic: &str) -> Result<&'static str> {
 #[derive(Default, Deserialize)]
 #[serde(default, deny_unknown_fields)]
 pub struct Args {
+    #[serde(skip)]
+    pub quality: bool,
+    pub strict_layout: bool,
+    pub proof: bool,
+    pub plot_frame: Option<[f64; 3]>,
+    pub issue: Option<usize>,
     pub style: Option<String>,
     pub code: Option<String>,
     pub source: Option<String>,
@@ -584,9 +590,72 @@ impl Session {
                     a.lint,
                 )?
             };
+            if a.quality && a.query.as_deref() == Some("checks") && v.get("ready").is_some() {
+                let mut book = self.current.book.clone();
+                let report =
+                    cadbereit_engine::preflight::run(&mut book, &self.current.style, false);
+                v["requirements_ready"] = v["ready"].clone();
+                v["ready"] =
+                    json!(v["ready"] == true && report["ok"] == true && report["complete"] == true);
+                v["scope"] = json!("requirements_and_layout");
+                v["layout"] = report;
+            }
             v["rev"] = json!(self.rev);
             v["committed"] = json!(false);
             return Ok((v, None));
+        }
+        if a.quality && matches!(tool, "check" | "autofix" | "preview") {
+            if self.current.book.drawings.is_empty() && self.current.book.pages.is_empty() {
+                return err("EMPTY_PROJECT", "Call draw or eval first");
+            }
+            let mut copy = (*self.current).clone();
+            let mut report = cadbereit_engine::preflight::run(
+                &mut copy.book,
+                &copy.style,
+                tool != "check" && a.issue.is_none(),
+            );
+            report["rev"] = json!(self.rev);
+            report["committed"] = json!(false);
+            report["scope"] = json!("layout");
+            let image = if tool == "preview" {
+                let mut opts = a.opts()?;
+                let focus;
+                if let Some(index) = a.issue {
+                    if opts.view.is_some() || opts.crop.is_some() || index > 63 {
+                        return err("ARGUMENT", "Use issue without view or crop");
+                    }
+                    let item = &report["issues"][index];
+                    let (Some(sheet), Some(x), Some(y)) = (
+                        item["sheet"].as_str(),
+                        item["x"].as_f64(),
+                        item["y"].as_f64(),
+                    ) else {
+                        return err(
+                            "UNKNOWN_ISSUE",
+                            "Run check and select a reported issue with coordinates",
+                        );
+                    };
+                    focus = sheet.to_owned();
+                    let (scale, origin) = if let Some(d) = copy.book.drawings.get(&focus) {
+                        (d.scale, d.bounds.pad(7. * d.scale).lo)
+                    } else {
+                        (1., P(0., 0.))
+                    };
+                    let center = origin + P(x, y) * scale;
+                    let radius = P(32., 18.) * scale;
+                    opts.view = Some(&focus);
+                    opts.crop = Some(Bounds {
+                        lo: center - radius,
+                        hi: center + radius,
+                    });
+                    report["focus"] = json!({"index":index,"sheet":focus,"center_mm":[x,y]});
+                }
+                opts.pixels = Some(opts.pixels.unwrap_or(1200).min(2400));
+                Some(STANDARD.encode(copy.bytes(self.rev, "png", opts)?))
+            } else {
+                None
+            };
+            return Ok((report, image));
         }
         let old = self.current.clone();
         let mut next = old.clone();
@@ -662,7 +731,7 @@ impl Session {
                 ),
             );
         }
-        self.root.preflight(&paths, self.dwg.is_some())?;
+        self.root.preflight(&paths, self.dwg.is_some() || a.proof)?;
         let opts = a.opts()?;
         match tool {
             "eval" => {
@@ -761,6 +830,51 @@ impl Session {
             return err("UNKNOWN_VIEW", id);
         }
         let rev = if committed { next_rev } else { self.rev };
+        let mut layout = None;
+        let mut output = next.clone();
+        if a.quality && (tool == "export" || tool == "eval") {
+            let mut copy = (*next).clone();
+            let report =
+                cadbereit_engine::preflight::run(&mut copy.book, &copy.style, !paths.is_empty());
+            if (a.strict_layout || a.proof || a.bundle.is_some())
+                && (report["ok"] != true || report["complete"] != true)
+            {
+                return Ok((
+                    json!({"error":{"code":"LAYOUT_REVIEW","message":"Resolve layout issues before release"},"layout":report,"status":"draft","committed":false,"rev":self.rev,"files":[]}),
+                    None,
+                ));
+            }
+            if report["fixed"].as_u64().unwrap_or(0) > 0 {
+                output = Arc::new(copy);
+            }
+            layout = Some(report);
+        }
+        let plot = if a.proof {
+            if tool != "export"
+                || a.bundle.is_some()
+                || a.crop.is_some()
+                || a.dry_run
+                || !output.ready()
+                || (opts.view.is_none() && output.book.drawings.len() != 1)
+                || opts
+                    .view
+                    .is_some_and(|id| !output.book.drawings.contains_key(id))
+                || !paths
+                    .iter()
+                    .any(|p| matches!(extension(p).as_str(), "dwg" | "pdf"))
+            {
+                return err(
+                    "PROOF_SCOPE",
+                    "Use a single model view and DWG or PDF paths with no pending review",
+                );
+            }
+            Some(crate::quality::plot(
+                &output.bytes(rev, "dxf", opts)?,
+                a.plot_frame,
+            )?)
+        } else {
+            None
+        };
         let mut streams = Map::new();
         let mut image = None;
         {
@@ -775,13 +889,21 @@ impl Session {
                 if streams.contains_key(&key) {
                     continue;
                 }
-                let data = if ext == "dwg" {
-                    next.dwg_view(self.dwg.as_ref().map(|b| b as &dyn DwgAdapter), opts.view)?
+                let data = if let Some(q) = &plot
+                    && matches!(ext.as_str(), "dwg" | "pdf")
+                {
+                    if ext == "dwg" {
+                        q.dwg.clone()
+                    } else {
+                        q.pdf.clone()
+                    }
+                } else if ext == "dwg" {
+                    output.dwg_view(self.dwg.as_ref().map(|b| b as &dyn DwgAdapter), opts.view)?
                 } else {
-                    next.bytes(rev, &ext, opts)?
+                    output.bytes(rev, &ext, opts)?
                 };
                 if !a.dry_run && image.is_none() && inline && ext == "png" {
-                    image = Some(STANDARD.encode(next.bytes(
+                    image = Some(STANDARD.encode(output.bytes(
                         rev,
                         &ext,
                         Options {
@@ -800,7 +922,7 @@ impl Session {
                 streams.insert(key, data);
             }
         }
-        if started.elapsed().as_secs() > 30 {
+        if plot.is_none() && started.elapsed().as_secs() > 30 {
             return err(
                 "TIMEOUT",
                 crate::tr(
@@ -846,6 +968,23 @@ impl Session {
             ))
         }
         v["summary"] = next.summary();
+        if let Some(report) = layout {
+            v["quality_status"] = json!(if failed
+                || !output.ready()
+                || report["ok"] != true
+                || report["complete"] != true
+            {
+                "draft"
+            } else if plot.is_some() {
+                "model_plot_checked"
+            } else {
+                "layout_only"
+            });
+            v["layout"] = report;
+        }
+        if let Some(plot) = plot {
+            v["plot"] = plot.report;
+        }
         v["rev"] = json!(self.rev);
         v["committed"] = json!(committed);
         v["status"] = json!(status);

@@ -93,6 +93,14 @@ impl Root {
         }
         Ok(p)
     }
+    pub fn exists(&self, name: &str) -> Result<bool> {
+        let path = self.checked(name)?;
+        match self.dir.symlink_metadata(path) {
+            Ok(_) => Ok(true),
+            Err(e) if e.kind() == io::ErrorKind::NotFound => Ok(false),
+            Err(e) => Err(io_error(e)),
+        }
+    }
     pub fn read(&self, name: &str, max: usize) -> Result<String> {
         String::from_utf8(self.read_bytes(name, max)?)
             .map_err(|_| Error::new("ENCODING", "Требуется текст в UTF-8"))

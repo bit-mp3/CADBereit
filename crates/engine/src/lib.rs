@@ -74,6 +74,7 @@ pub mod lang;
 pub mod layout;
 pub mod model;
 pub mod plumbing;
+pub mod preflight;
 pub mod project;
 mod quantity;
 pub mod render;

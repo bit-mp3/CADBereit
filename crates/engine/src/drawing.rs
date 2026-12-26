@@ -98,6 +98,10 @@ impl Default for Style {
     }
 }
 impl Style {
+    pub(crate) fn monochrome(&self) -> bool {
+        self.layers.values().all(|l| l.rgb() == 0)
+    }
+
     pub fn validate(&self) -> Result<()> {
         let names: BTreeSet<_> = self
             .layers
@@ -132,6 +136,12 @@ impl Style {
         }
         Ok(())
     }
+}
+// Omit the pale surfaces of schematic fittings in monochrome output.
+// Keep their contours, and print dark blades and flow arrows as solid ink.
+pub(crate) fn solid_ink(rgb: u32) -> bool {
+    let [_, r, g, b] = rgb.to_be_bytes();
+    299 * u32::from(r) + 587 * u32::from(g) + 114 * u32::from(b) < 128_000
 }
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
 pub enum Entity {
@@ -632,7 +642,9 @@ fn plan(d: &mut Drawing, m: &Model, v: &View, g: &Geometry, style: &Style) -> Re
     let s = d.scale;
     let h = style.text * s;
     shell_axes(d, m, v, g, h);
+    let grid_start = d.items.len();
     crate::building::plan_details(d, m, v, g.bounds(), h);
+    let grid_end = d.items.len();
     let active: Vec<_> = g.openings.iter().map(|id| &m.openings[id]).collect();
     for &o in &active {
         let id = o.id.as_str();
@@ -771,11 +783,37 @@ fn plan(d: &mut Drawing, m: &Model, v: &View, g: &Geometry, style: &Style) -> Re
                 }
                 let base = wall.a + wall.n;
                 for pair in sorted(pts).windows(2) {
+                    let line = base + wall.n.unit() * (s * 12.);
+                    // A grid extension through a door-chain label can be
+                    // shortened without moving its measured X or its tick.
+                    if face == "south" && v.has("dimensions", "grid") {
+                        let x = base.0 + axis.0 * (pair[0] + pair[1]) * 0.5;
+                        let text = style.language.dimension(pair[1] - pair[0]);
+                        let clear = width(&text, h) * 0.5 + s;
+                        crate::budget::spend(grid_end - grid_start)?;
+                        for item in &mut d.items[grid_start..grid_end] {
+                            if let Dimension {
+                                a,
+                                b,
+                                base,
+                                vertical: false,
+                                ..
+                            } = &mut item.entity
+                                && base.1 < line.1
+                            {
+                                for p in [a, b] {
+                                    if p.1 > line.1 && (p.0 - x).abs() < clear {
+                                        p.1 = line.1;
+                                    }
+                                }
+                            }
+                        }
+                    }
                     dim(
                         d,
                         base + axis * pair[0],
                         base + axis * pair[1],
-                        base + wall.n.unit() * (s * 12.),
+                        line,
                         (axis - Y).len() < 1e-10,
                     )
                 }
@@ -838,13 +876,16 @@ fn plan(d: &mut Drawing, m: &Model, v: &View, g: &Geometry, style: &Style) -> Re
 }
 fn section(d: &mut Drawing, m: &Model, v: &View, g: &Geometry, style: &Style) -> Result<()> {
     let b = g.bounds();
+    let g_center = b.center().0;
     let s = d.scale;
     let h = style.text * s;
     shell_axes(d, m, v, g, h);
-    let mut elevations = vec![];
+    // One datum per height. A host level (including a door threshold)
+    // takes precedence over opening edges and then exterior slab faces.
+    let mut elevations: Vec<(f64, u8, usize)> = vec![];
     for x in &g.cut_intervals {
         if x.kind == "slab" && v.has("elevations", "slabs") {
-            elevations.extend(x.z)
+            elevations.extend(x.z.map(|z| (z, 1, 0)))
         }
     }
     for host in m.hosts.values() {
@@ -853,15 +894,15 @@ fn section(d: &mut Drawing, m: &Model, v: &View, g: &Geometry, style: &Style) ->
             continue;
         }
         if v.has("elevations", "floor") {
-            elevations.push(host.base)
+            elevations.push((host.base, 3, 1))
         }
         if v.has("elevations", "ceiling") {
-            elevations.push(host.top)
+            elevations.push((host.top, 3, 1))
         }
     }
     if v.kind == "facade" && v.has("elevations", "slabs") {
         for x in m.solids.iter().filter(|s| s.kind == "slab") {
-            elevations.extend([x.z0, x.z1])
+            elevations.extend([x.z0, x.z1].map(|z| (z, 1, 0)))
         }
     }
     for (id, r) in &g.projection {
@@ -886,11 +927,12 @@ fn section(d: &mut Drawing, m: &Model, v: &View, g: &Geometry, style: &Style) ->
     }
     for id in &g.openings {
         let o = &m.openings[id];
-        if v.has("elevations", "openings") {
-            elevations.extend([o.z0, o.z1])
-        }
         let layer = if o.kind == "window" { "window" } else { "door" };
         for [a, b] in slice(&o.region(), v.origin, v.u) {
+            if v.has("elevations", "openings") {
+                let side = usize::from((a + b) * 0.5 >= g_center);
+                elevations.extend([o.z0, o.z1].map(|z| (z, 2, side)));
+            }
             for k in [0.35, 0.65] {
                 let x = a + (b - a) * k;
                 d.line(id, layer, "symbol", P(x, o.z0), P(x, o.z1))
@@ -903,28 +945,58 @@ fn section(d: &mut Drawing, m: &Model, v: &View, g: &Geometry, style: &Style) ->
             }
         }
     }
-    let elevations = sorted(elevations);
-    // Keep the true Z of the arrowhead. Only the text shelf can move.
-    let mut last = -1e30;
-    for z in elevations {
-        let p = P(b.hi.0, z);
-        let a = p + X * (s * 5.);
-        let y = (z + s * 3.).max(last + 2.35 * h);
-        last = y;
-        let k = P(a.0 + 4. * s, y);
-        d.line(&v.id, "level", "level", p + X * (s * 0.7), a + X * (s * 3.));
+    elevations.sort_by(|a, b| a.0.total_cmp(&b.0));
+    elevations.dedup_by(|a, b| {
+        if (a.0 - b.0).abs() >= EPS {
+            return false;
+        }
+        if a.1 > b.1 {
+            *b = *a;
+        }
+        true
+    });
+    let mut clear = [f64::NEG_INFINITY; 2];
+    let span = elevations
+        .iter()
+        .map(|(z, _, _)| width(&style.language.elevation(*z), h) + 2. * s)
+        .fold(15. * s, f64::max);
+    for (z, _, preferred) in elevations {
+        let opposite = 1 - preferred;
+        let side = if clear[preferred] > z && clear[opposite] < clear[preferred] {
+            opposite
+        } else {
+            preferred
+        };
+        let outward = if side == 0 { X * -1. } else { X };
+        let edge = P(if side == 0 { b.lo.0 } else { b.hi.0 }, z);
+        let tip = edge + outward * (7.4 * s);
+        let shelf = P(tip.0, (z + 3.3 * s).max(clear[side]));
+        clear[side] = shelf.1 + h * 1.75;
         d.line(
             &v.id,
             "level",
             "level",
-            a - X * (s * 1.8) + Y * (s * 1.8),
-            a,
+            edge + outward * (0.8 * s),
+            tip + outward * (2.2 * s),
         );
-        d.line(&v.id, "level", "level", a, k);
-        let label = style.language.elevation(z);
-        let w = width(&label, h) + 2.5 * s;
-        d.line(&v.id, "level", "level", k, k + X * w);
-        d.text(&v.id, "level", k + X * (w * 0.5) + Y * (h * 1.06), label, h)
+        for dx in [-1., 1.] {
+            d.line(
+                &v.id,
+                "level",
+                "level_tip",
+                tip,
+                tip + P(dx, 1.) * (1.6 * s),
+            );
+        }
+        d.line(&v.id, "level", "level_stem", tip, shelf);
+        d.line(&v.id, "level", "level_shelf", shelf, shelf + outward * span);
+        d.text(
+            &v.id,
+            "level",
+            shelf + outward * (span * 0.5) + Y * (h * 0.94),
+            style.language.elevation(z),
+            h,
+        );
     }
     Ok(())
 }

@@ -18,6 +18,8 @@ With AutoCAD installed, use **`Studio-AutoCAD-EN.cmd`** to save selected changes
 
 ## Connect an agent
 
+`Start-EN.cmd` enables layout checks and the `batch` tool. For AutoCAD plots follow the [setup guide](../../docs/QUALITY.md#english).
+
 CADBereit turns a project script into plans, sections, dimensions and drawing sheets. Run it from PowerShell or connect a local MCP client. The drawing engine works offline. Your chosen AI client reads the files you attach and supplies the AI service.
 
 ## Choose a language and start
@@ -119,7 +121,7 @@ The core MCP tools work without Python. For the 248 commands from AutoCAD MCP Pr
 ```powershell
 & .\adapters\cad\setup.ps1 -Remember
 $env:CADBEREIT_LANG = 'en'
-& .\bin\windows-x64\cadbereit.exe setup --workspace WorkspaceCAD-EN --auto-dwg --cad
+& .\bin\windows-x64\cadbereit.exe setup --workspace WorkspaceCAD-EN --auto-dwg --quality --cad
 ```
 
 The installer creates a separate Python environment. It uses PyPI unless you pass `-Wheelhouse` with a trusted local folder containing all required wheels. `-Remember` saves the interpreter path inside the extracted installation. Open `WorkspaceCAD-EN` in your client.

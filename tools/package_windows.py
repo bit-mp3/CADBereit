@@ -11,7 +11,7 @@ from tempfile import TemporaryDirectory
 from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
 ROOT = Path(__file__).resolve().parents[1]
-VERSION = "0.3.0"
+VERSION = "0.4.0"
 RELEASE_NAME = f"CADBereit-Windows-x64-{VERSION}"
 ACADSHARP = "096e161485c821ff900653e07fd453c7337de9c5fb4d2750923545ce76571349"
 NODE_DIST = "node-v24.24.0-win-x64"
@@ -20,11 +20,12 @@ NODE_EXE = "48d1892809ac34d21aed7b21b3fbf6d6a4273b34a6637215e02f2d8fcefcb38e"
 
 # Deliberately independent of git status and of the operator's local settings.
 CONTENT = {
-    "adapters/cad": "LICENSE corners.py host.py live.py nanocad.py private_job.py requirements.txt runtime.zip setup.ps1",
+    "adapters/cad": "LICENSE corners.py host.py live.py nanocad.py private_job.py proof_stdio.py requirements.txt runtime.zip setup.ps1",
+    "tools": "plot_verify.py",
     "adapters/autocad": "check_frames.py operations.md paper.py spds.py",
     "api": "README-RU.md example.py native.mjs openapi.json server.mjs",
     "schemas": "autocad-operations.en.md autocad.en.json autocad.json cadbereit.gbnf tools.en.json tools.json",
-    "docs": "LANGUAGE.md SHEETS.md AGENT.md AUTOCAD-EDIT.md CAD.md THIRD_PARTY.md STUDIO.md REFERENCE.md REVISIONS.md ARCHITECTURE.md BUILD.md",
+    "docs": "LANGUAGE.md SHEETS.md AGENT.md QUALITY.md AUTOCAD-EDIT.md CAD.md THIRD_PARTY.md STUDIO.md REFERENCE.md REVISIONS.md ARCHITECTURE.md BUILD.md",
     "examples": "studio-brief.md studio.ap workshop-brief.md workshop.ap room-en.ap room.ap album.ap floor-studio.ap revision.json",
     "styles": "en-arch.json ru-arch.json",
     "assets": "LICENSE_DEJAVU shared.json",

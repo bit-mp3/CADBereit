@@ -8,7 +8,7 @@ if /I "%~n0"=="Demo-EN" (
     set "CADBEREIT_LANG=en"
     set "workspace=Workspace-EN"
 )
-"bin\windows-x64\cadbereit.exe" setup --workspace "%workspace%" --auto-dwg --brief || goto done
+"bin\windows-x64\cadbereit.exe" setup --workspace "%workspace%" --auto-dwg --quality --brief || goto done
 cd /d "%workspace%" || goto done
 set "out=issue/demo-%RANDOM%-%RANDOM%"
 "..\bin\windows-x64\cadbereit.exe" issue examples/workshop.ap --dir "%out%" --auto-dwg --brief

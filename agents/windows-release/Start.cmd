@@ -9,7 +9,7 @@ if /I "%~n0"=="Start-EN" (
     set "workspace=Workspace-EN"
     set "next=README-EN.md  /  Demo-EN.cmd"
 )
-"bin\windows-x64\cadbereit.exe" setup --workspace "%workspace%" --auto-dwg --brief
+"bin\windows-x64\cadbereit.exe" setup --workspace "%workspace%" --auto-dwg --quality --brief
 set "rc=%errorlevel%"
 if not "%rc%"=="0" goto done
 echo.

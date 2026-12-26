@@ -140,7 +140,7 @@ def test(exe,workspace,package,dwg):
         assert revision("inspect",drawing="check.dxf",query='geometry(type="DIMENSION")')["entities"][-1]["measurement"]==180
         spec=request('/openapi.json')
         assert spec["servers"]==[{"url":base}]
-        assert spec["info"]["title"]=="CADBereit local CAD API" and spec["info"]["version"]=="0.3.0"
+        assert spec["info"]["title"]=="CADBereit local CAD API" and spec["info"]["version"]=="0.4.0"
         for url in ('/v1/run','/v1/issue'):
             cfg=spec['paths'][url]['post']['requestBody']['content']['application/json']
             jsonschema.validate(cfg['example'],cfg['schema'])

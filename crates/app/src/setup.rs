@@ -93,6 +93,7 @@ fn settings(
     dwg: bool,
     autocad: bool,
     cad: bool,
+    quality: bool,
 ) -> Entries {
     let key = crate::command_name();
     let mut args = vec!["mcp", "--root", workspace];
@@ -102,6 +103,10 @@ fn settings(
         args.push("--dwg")
     }
     let mut names = vec!["inspect", "eval", "export", "tx"];
+    if quality {
+        args.push("--quality");
+        names.extend(["revise", "draw", "check", "autofix", "preview", "batch"]);
+    }
     if autocad {
         args.push("--autocad");
         names.push("autocad");
@@ -126,15 +131,24 @@ fn settings(
     let common = json!({"mcpServers":{(key):launch}});
     let mut cmd = vec![exe];
     cmd.extend(args.iter().copied());
+    let timeout = if quality && autocad {
+        300
+    } else if cad || autocad {
+        210
+    } else if quality {
+        150
+    } else {
+        75
+    };
     let opencode = profile(
-        json!({"type":"local","command":cmd,"enabled":true,"timeout":if cad||autocad{210000}else{75000}}),
+        json!({"type":"local","command":cmd,"enabled":true,"timeout":timeout*1000}),
         "environment",
     );
     let mut codex = format!(
         "[mcp_servers.{key}]\ncommand = {}\nargs = {}\nstartup_timeout_sec = 45\ntool_timeout_sec = {}\n",
         json!(exe),
         json!(args),
-        if cad || autocad { 210 } else { 75 }
+        timeout
     );
     if english {
         codex.push_str("env = { CADBEREIT_LANG = \"en\" }\n");
@@ -286,6 +300,7 @@ pub fn install(
     adapter: Option<&Adapter>,
     autocad: bool,
     cad: bool,
+    quality: bool,
 ) -> Result<Value> {
     let mut report = doctor(adapter)?;
     let path = Path::new(folder);
@@ -324,7 +339,15 @@ pub fn install(
     }
     let workspace = portable(path)?;
     let mut root = Root::open(&workspace)?;
-    let mut entries = settings(&command, &workspace, auto, adapter.is_some(), autocad, cad);
+    let mut entries = settings(
+        &command,
+        &workspace,
+        auto,
+        adapter.is_some(),
+        autocad,
+        cad,
+        quality,
+    );
     let marker = formatted(
         &json!({"version":env!("CARGO_PKG_VERSION"),"catalog":catalog::LABEL,"server":command,"workspace":workspace,"launch":serde_json::from_slice::<Value>(&entries["Profiles/launch.json"]).unwrap()}),
     );
@@ -369,6 +392,21 @@ pub fn install(
 mod tests {
     use super::*;
     #[test]
+    fn quality_settings_cover_all_clients() {
+        let files = settings("app", "root", false, true, true, true, true);
+        assert_eq!(files.len(), 10);
+        for bytes in files.values() {
+            let text = std::str::from_utf8(bytes).unwrap();
+            assert!(text.contains("--quality") && text.contains("--autocad"));
+        }
+        let cfg: Value = serde_json::from_slice(&files["Profiles/mcp-config.json"]).unwrap();
+        let tools = cfg["mcpServers"][crate::command_name()]["tools"]
+            .as_array()
+            .unwrap();
+        assert!(tools.contains(&json!("batch")) && tools.contains(&json!("preview")));
+        assert_eq!(tools.len(), 14);
+    }
+    #[test]
     fn cad_profiles_are_opt_in_and_keep_the_same_root() {
         for (acad, cad, len) in [
             (false, false, 4),
@@ -376,7 +414,7 @@ mod tests {
             (false, true, 7),
             (true, true, 8),
         ] {
-            let config = settings("ap", "work", false, true, acad, cad);
+            let config = settings("ap", "work", false, true, acad, cad, false);
             let parse = |file: &str| serde_json::from_slice::<Value>(&config[file]).unwrap();
             let launch = parse("Profiles/launch.json");
             let args = launch["args"].as_array().unwrap();

@@ -1,8 +1,10 @@
 mod autocad;
+mod batch;
 mod cad;
 mod dwg;
 mod fs;
 mod mcp;
+mod quality;
 mod revision;
 mod session;
 mod setup;
@@ -175,7 +177,7 @@ fn run() -> Result<bool> {
     let cmd = args.next().unwrap_or_else(|| "--help".into());
     if matches!(cmd.as_str(), "--help" | "-h" | "help") {
         println!(
-            "CADBereit {}\n{}\ncadbereit setup --workspace NEW_DIR [--auto-dwg | --dwg] [--autocad] [--cad] [--brief]\ncadbereit doctor [--auto-dwg | --dwg] [--brief]\ncadbereit issue FILE --dir DIR [--auto-dwg | --dwg] [--brief] [--fill job.code=ID] [--patch changes.ap]\ncadbereit templates [--id NUMBER]\ncadbereit library FILE|builtin [--query NAME] [--offset N] [--out PAGE.png] [--dwg]\ncadbereit spec [--topic sections]\ncadbereit eval FILE [--set W=7200] [--patch changes.ap] [--strict] [--style FILE] [--out PATH]...\ncadbereit inspect DRAWING.dxf|DRAWING.dwg [--dwg] [--query layers|entities()|geometry()|inventory()|audit]\ncadbereit scene DRAWING.dxf|DRAWING.dwg [--dwg] [--against PREVIOUS]\ncadbereit revise SOURCE.dxf --patch edits.json {{--out NEW.dxf | --dry-run}} [--source-sha256 HEX]\ncadbereit revise SOURCE.dwg --autocad --trusted --source-sha256 HEX --patch edits.json {{--out NEW.dwg | --dry-run}}\ncadbereit spec --topic reference\ncadbereit inspect FILE [--id ID] [--view ID] [--query area] [--json]\ncadbereit lint FILE --json\ncadbereit export FILE [--view ID] [--crop x0,y0,x1,y1] [--pixels N] --out PATH\ncadbereit mcp --root DIR [--auto-dwg | --dwg] [--autocad] [--cad | --cad-full] [--cad-com] [--nanocad]\ncadbereit norms --query TEXT\n{}\n{}\n{AUTOCAD_USAGE}",
+            "CADBereit {}\n{}\ncadbereit setup --workspace NEW_DIR [--auto-dwg | --dwg] [--autocad] [--cad] [--quality] [--brief]\ncadbereit doctor [--auto-dwg | --dwg] [--brief]\ncadbereit issue FILE --dir DIR [--auto-dwg | --dwg] [--brief] [--fill job.code=ID] [--patch changes.ap]\ncadbereit templates [--id NUMBER]\ncadbereit library FILE|builtin [--query NAME] [--offset N] [--out PAGE.png] [--dwg]\ncadbereit spec [--topic sections]\ncadbereit eval FILE [--set W=7200] [--patch changes.ap] [--strict] [--style FILE] [--out PATH]...\ncadbereit inspect DRAWING.dxf|DRAWING.dwg [--dwg] [--query layers|entities()|geometry()|inventory()|audit]\ncadbereit scene DRAWING.dxf|DRAWING.dwg [--dwg] [--against PREVIOUS]\ncadbereit revise SOURCE.dxf --patch edits.json {{--out NEW.dxf | --dry-run}} [--source-sha256 HEX]\ncadbereit revise SOURCE.dwg --autocad --trusted --source-sha256 HEX --patch edits.json {{--out NEW.dwg | --dry-run}}\ncadbereit spec --topic reference\ncadbereit inspect FILE [--id ID] [--view ID] [--query area] [--json]\ncadbereit lint FILE --json\ncadbereit export FILE [--view ID] [--crop x0,y0,x1,y1] [--pixels N] --out PATH\ncadbereit mcp --root DIR [--auto-dwg | --dwg] [--autocad] [--cad | --cad-full] [--cad-com] [--nanocad] [--quality]\ncadbereit norms --query TEXT\n{}\n{}\n{AUTOCAD_USAGE}",
             env!("CARGO_PKG_VERSION"),
             tr(
                 "Чертежи и листы из параметрической модели. Выберите язык через cadbereit --lang ru|en КОМАНДА или CADBEREIT_LANG.",
@@ -228,6 +230,7 @@ fn run() -> Result<bool> {
     let mut enable_autocad = false;
     let mut cad_mode = None;
     let mut cad_com = false;
+    let mut quality = false;
     let mut nano = false;
     let mut workspace = None;
     let mut brief = false;
@@ -255,6 +258,7 @@ fn run() -> Result<bool> {
             }
             "--nanocad" if cmd == "mcp" => nano = true,
             "--cad-com" if cmd == "mcp" && !cad_com => cad_com = true,
+            "--quality" if matches!(cmd.as_str(), "mcp" | "setup") => quality = true,
             "--cad" | "--cad-full" | "--cad-com" => {
                 return err(
                     "ARGUMENT",
@@ -416,6 +420,7 @@ fn run() -> Result<bool> {
                 adapter.as_ref(),
                 enable_autocad,
                 cad_mode.is_some(),
+                quality,
             )?
         } else {
             setup::doctor(adapter.as_ref())?
@@ -508,7 +513,7 @@ fn run() -> Result<bool> {
         let engine = cad_mode
             .map(|full| cad::Bridge::start(&root, full, cad_com))
             .transpose()?;
-        mcp::serve(&mut s, enable_autocad, engine, nano.then_some(root))
+        mcp::serve(&mut s, enable_autocad, engine, nano.then_some(root), quality)
             .map_err(|e| Error::new("MCP_IO", e.to_string()))?;
         return Ok(true);
     }

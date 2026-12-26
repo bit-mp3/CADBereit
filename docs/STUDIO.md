@@ -1,4 +1,4 @@
-# CADBereit Studio 0.3.0
+# CADBereit Studio 0.4.0
 
 [English](#english) · [Инструменты агента](REFERENCE.md) · [Язык модели](LANGUAGE.md)
 

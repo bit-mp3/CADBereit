@@ -2,13 +2,27 @@
 
 [Русский](README.md) · **English**
 
-# CADBereit for AutoCAD
+# CADBereit | MCP for AutoCAD
 
-**Edit DWG and DXF files, draw floor plans and produce sheets from one model.** Work in the local Studio editor or connect an AI agent over MCP. CADBereit saves edits to a separate copy and lets you compare the two revisions.
+**Connect an AI agent to AutoCAD to draft plans, revise copies of DWG and DXF files, and check layouts before plotting.** CADBereit runs locally. Your agent can request measurements, conflict coordinates and cropped previews through MCP. Studio is optional.
 
-[**Download for Windows x64 · 0.3.0**](https://github.com/bit-mp3/CADBereit/releases/download/v0.3.0/CADBereit-Windows-x64-0.3.0.zip) · [Release notes](https://github.com/bit-mp3/CADBereit/releases/tag/v0.3.0) · [Studio guide](docs/STUDIO.md#english) · [Sample DWG](https://raw.githubusercontent.com/bit-mp3/CADBereit/v0.3.0/docs/samples/room-en.dwg) · [PDF sheets](docs/samples/room-en.pdf)
+[**Download for Windows x64 · 0.4.0**](https://github.com/bit-mp3/CADBereit/releases/download/v0.4.0/CADBereit-Windows-x64-0.4.0.zip) · [Release notes](https://github.com/bit-mp3/CADBereit/releases/tag/v0.4.0) · [Studio guide](docs/STUDIO.md#english) · [Sample DWG](https://raw.githubusercontent.com/bit-mp3/CADBereit/v0.4.0/docs/samples/room-en.dwg) · [PDF sheets](docs/samples/room-en.pdf)
 
-## First launch
+## New in 0.4.0
+
+- **Monochrome output.** Section levels appear on both sides. Arrow tips stay at the correct elevation when labels move.
+- **Layout checks.** Locate text collisions, lines crossing dimensions and labels outside the sheet. Test label and level adjustments on a copy. Strict export blocks unresolved conflicts.
+- **Resumable plotting.** Submit up to 32 jobs with `batch`. After a failure, repeat the request to verify existing DWG and PDF files and plot the missing views.
+
+## Start with an agent
+
+Extract the ZIP, run **`Start-EN.cmd`**, then open `Workspace-EN` in your MCP client. The folder contains profiles for Codex, Claude, Gemini CLI and other clients. Enable the `cadbereit` server and try this request
+
+> Open examples/room-en.ap with styles/en-arch.json. Change the office width to 7200 mm. Show the plan and sections, check the labels and export to issue/office01.
+
+AutoCAD plot verification requires additional components. [Setup and batch example](docs/QUALITY.md#english).
+
+## Local Studio editor
 
 Extract the entire ZIP and run `Studio-EN.cmd` or `CADBereit.exe --en`. Studio opens in your browser with a sample flange. The editor runs locally without an AI account.
 
@@ -40,19 +54,11 @@ The [workshop set](docs/samples/workshop.pdf) has four A3 layouts. All plans sha
 
 [Water and drainage](docs/samples/water.pdf) · [Airflow](docs/samples/airflow.pdf) · [Office in English](docs/samples/room-en.pdf)
 
-## Set up an agent on Windows
+## Agent profiles and sample output
 
-1. Extract the Windows x64 package into a new writable directory.
-2. Run `Start-EN.cmd` to create `Workspace-EN` with example models, instructions and MCP profiles.
-3. Run `Demo-EN.cmd` and open `sheets.pdf` inside the new `Workspace-EN/issue/demo-*` directory. The model, DXF, sheet previews and a check report are saved alongside it.
+Run `Demo-EN.cmd` to build a sample set in `Workspace-EN/issue`. The generated profiles enable `draw`, `check`, `autofix`, `preview` and `batch`.
 
 DWG and DXF use locally installed GOST B Italic and GOST 2.304 type A on Windows, with Arial as a fallback. The GOST fonts are separate. The built-in PDF exporter uses DejaVu Sans. [Sheet settings](docs/SHEETS.md).
-
-## Connect an agent
-
-Open `Workspace-EN` with an MCP client and enable its `cadbereit` server. The agent reads the brief and writes the model. CADBereit runs the script and returns measurements, previews and drawing files.
-
-> Load examples/room-en.ap using styles/en-arch.json. Set W to 7200 mm. Check the floor area, show the plan and both sections, then export the drawing set to issue/office01.
 
 | Client | File in Workspace-EN |
 | --- | --- |

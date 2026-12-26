@@ -37,8 +37,8 @@ fn russian_sheet_compatibility() {
     let project = Project::empty().eval(&format!("{ROOM}\n{REVIEW}")).unwrap();
     let mut style = serde_json::to_value(Style::default()).unwrap();
     assert!(style.get("language").is_none());
-    // Public sheet with a single sill edge and both XDATA sources.
-    assert_eq!(project.reviews[0].stamp, "6f685b5a1ebf18b6");
+    // Monochrome sheet with a single sill edge and both XDATA sources.
+    assert_eq!(project.reviews[0].stamp, "d11171367cb76004");
     style["language"] = "ru".into();
     let explicit = Project::build(
         project.program.clone(),

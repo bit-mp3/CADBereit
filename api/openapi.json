@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "CADBereit local CAD API",
-    "version": "0.3.0",
+    "version": "0.4.0",
     "description": "Single-operator local service. All CAD paths are relative to the chosen workspace. Input in mm."
   },
   "servers": [

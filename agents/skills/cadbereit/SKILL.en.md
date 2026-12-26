@@ -5,6 +5,8 @@ description: Create, edit and check drawings with local CADBereit. Use for .ap a
 
 # CADBereit
 
+If the server advertises `check`, inspect the layout before delivery. Use `preview(issue=0)` to examine the first conflict, try `autofix`, then use `export` with `strict_layout=true`. Run `batch` on saved sources without a project argument. For a single AutoCAD model view, request `proof=true` only when available and working with trusted inputs. Report layout checks, plot verification and human review separately.
+
 Use the `cadbereit` MCP server. Some clients prefix tool names with the server name. If the client has a terminal but no MCP access, check the executable path in `Profiles/launch.json` against the installed CADBereit program, then run its CLI from the project folder. Use `cadbereit --help` for options. Preserve folder trust, global settings and permissions.
 
 ## Read the brief

@@ -2,7 +2,7 @@
 
 [English](#english) · [Интерфейс Studio](STUDIO.md#изменить-внешний-файл) · [Поиск в чертеже](REFERENCE.md) · [ObjectDBX](AUTOCAD-EDIT.md)
 
-В CADBereit 0.3.0 агент и Studio используют один формат операций `revise`. Для начала возьмите [Flange-A.dxf](../studio/Flange-A.dxf) и [revision.json](../examples/revision.json) из поставки. Справа от фланца добавится пластина 160 × 120 мм. Четыре отверстия используют уже имеющийся блок `COUNTERBORE`. Расстояния между центрами составляют 120 и 80 мм.
+В CADBereit 0.4.0 агент и Studio используют один формат операций `revise`. Для начала возьмите [Flange-A.dxf](../studio/Flange-A.dxf) и [revision.json](../examples/revision.json) из поставки. Справа от фланца добавится пластина 160 × 120 мм. Четыре отверстия используют уже имеющийся блок `COUNTERBORE`. Расстояния между центрами составляют 120 и 80 мм.
 
 ## Повторить пример
 

@@ -149,7 +149,6 @@ impl Project {
                         && layer == &base.layers[key]
                     {
                         layer.width = width;
-                        layer.ink = "BA3631".into();
                     }
                 }
             }

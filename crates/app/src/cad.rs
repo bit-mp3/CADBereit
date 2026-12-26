@@ -177,7 +177,7 @@ mod tests {
     }
 }
 
-fn command(script: &str) -> Result<Command> {
+pub(crate) fn command(script: &str) -> Result<Command> {
     let exe = std::env::current_exe().map_err(broken)?;
     let bin = exe.parent().ok_or_else(|| broken("папка установки"))?;
     let python = std::env::var_os("CADBEREIT_PYTHON")
