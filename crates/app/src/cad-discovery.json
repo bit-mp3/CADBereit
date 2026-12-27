@@ -1,0 +1,425 @@
+{
+  "tools/list": {
+    "tools": [
+      {
+        "_meta": {
+          "fastmcp": {
+            "tags": []
+          }
+        },
+        "description": "Find the AutoCAD tools that do a job.\n\nAccepts AutoCAD command names as well as English. Returns one\ncompact line per tool: name, risk level, what it does, its required\narguments and the AutoCAD command it corresponds to. Call a result\nwith call_tool.",
+        "inputSchema": {
+          "additionalProperties": false,
+          "properties": {
+            "limit": {
+              "default": 5,
+              "description": "How many tools to return. Clamped to 1..25.",
+              "type": "integer"
+            },
+            "query": {
+              "description": "What you want to do, in plain English or as an AutoCAD command name (FILLET, BPOLY, QSELECT, DLI).",
+              "type": "string"
+            },
+            "risk": {
+              "default": "any",
+              "description": "Highest risk level to return. 'any' (default) is everything; 'write' hides tools that delete or overwrite; 'read' returns only read-only query tools \u2014 use it for questions like 'how many ...?'. Anything filtered out is reported in the result.",
+              "enum": [
+                "any",
+                "write",
+                "read"
+              ],
+              "type": "string"
+            }
+          },
+          "required": [
+            "query"
+          ],
+          "type": "object"
+        },
+        "name": "search_tools"
+      },
+      {
+        "_meta": {
+          "fastmcp": {
+            "tags": []
+          }
+        },
+        "description": "Call a tool by name with the given arguments.\n\nUse this to execute tools discovered via search_tools.",
+        "inputSchema": {
+          "additionalProperties": false,
+          "properties": {
+            "arguments": {
+              "anyOf": [
+                {
+                  "additionalProperties": true,
+                  "type": "object"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "description": "Arguments to pass to the tool"
+            },
+            "name": {
+              "description": "The name of the tool to call",
+              "type": "string"
+            }
+          },
+          "required": [
+            "name"
+          ],
+          "type": "object"
+        },
+        "name": "call_tool"
+      },
+      {
+        "_meta": {
+          "fastmcp": {
+            "tags": []
+          }
+        },
+        "annotations": {
+          "readOnlyHint": true
+        },
+        "description": "Return one tool's full input schema, optional parameters included.\n\nAlso its description, annotations, risk, cost, pack, AutoCAD\ncommands, synonyms and its docstring's examples. Use it before\ncall_tool when a search card's required arguments are not enough.",
+        "inputSchema": {
+          "additionalProperties": false,
+          "properties": {
+            "name": {
+              "description": "Exact tool name, as search_tools returned it.",
+              "type": "string"
+            }
+          },
+          "required": [
+            "name"
+          ],
+          "type": "object"
+        },
+        "name": "describe_tool",
+        "outputSchema": {
+          "additionalProperties": true,
+          "type": "object"
+        }
+      }
+    ]
+  },
+  "prompts/list": {
+    "prompts": [
+      {
+        "_meta": {
+          "fastmcp": {
+            "tags": [
+              "architectural",
+              "template"
+            ]
+          }
+        },
+        "arguments": [
+          {
+            "description": "Provide as a JSON string matching the following schema: {\"type\":\"string\"}",
+            "name": "building_name",
+            "required": false
+          },
+          {
+            "description": "Provide as a JSON string matching the following schema: {\"type\":\"string\"}",
+            "name": "scale",
+            "required": false
+          },
+          {
+            "description": "Provide as a JSON string matching the following schema: {\"type\":\"string\"}",
+            "name": "units",
+            "required": false
+          }
+        ],
+        "description": "Generate a prompt for creating a floor plan drawing.",
+        "name": "prompt_floor_plan"
+      },
+      {
+        "_meta": {
+          "fastmcp": {
+            "tags": [
+              "pid",
+              "template"
+            ]
+          }
+        },
+        "arguments": [
+          {
+            "description": "Provide as a JSON string matching the following schema: {\"type\":\"string\"}",
+            "name": "project_name",
+            "required": false
+          },
+          {
+            "description": "Provide as a JSON string matching the following schema: {\"type\":\"string\"}",
+            "name": "revision",
+            "required": false
+          }
+        ],
+        "description": "Generate a prompt for creating a P&ID (Piping and Instrumentation Diagram).",
+        "name": "prompt_pid_diagram"
+      },
+      {
+        "_meta": {
+          "fastmcp": {
+            "tags": [
+              "electrical",
+              "template"
+            ]
+          }
+        },
+        "arguments": [
+          {
+            "description": "Provide as a JSON string matching the following schema: {\"type\":\"string\"}",
+            "name": "circuit_name",
+            "required": false
+          },
+          {
+            "description": "Provide as a JSON string matching the following schema: {\"type\":\"string\"}",
+            "name": "voltage",
+            "required": false
+          }
+        ],
+        "description": "Generate a prompt for creating an electrical schematic diagram.",
+        "name": "prompt_electrical_schematic"
+      },
+      {
+        "_meta": {
+          "fastmcp": {
+            "tags": [
+              "mechanical",
+              "template"
+            ]
+          }
+        },
+        "arguments": [
+          {
+            "description": "Provide as a JSON string matching the following schema: {\"type\":\"string\"}",
+            "name": "part_name",
+            "required": false
+          },
+          {
+            "description": "Provide as a JSON string matching the following schema: {\"type\":\"string\"}",
+            "name": "material",
+            "required": false
+          },
+          {
+            "description": "Provide as a JSON string matching the following schema: {\"type\":\"string\"}",
+            "name": "scale",
+            "required": false
+          }
+        ],
+        "description": "Generate a prompt for creating a mechanical engineering drawing.",
+        "name": "prompt_mechanical_drawing"
+      },
+      {
+        "_meta": {
+          "fastmcp": {
+            "tags": [
+              "template",
+              "utility"
+            ]
+          }
+        },
+        "arguments": [
+          {
+            "description": "Provide as a JSON string matching the following schema: {\"type\":\"string\"}",
+            "name": "description",
+            "required": true
+          }
+        ],
+        "description": "Generate step-by-step instructions for creating a drawing from a description.",
+        "name": "prompt_quick_drawing"
+      }
+    ]
+  },
+  "resources/list": {
+    "resources": [
+      {
+        "_meta": {
+          "fastmcp": {
+            "tags": [
+              "drawing"
+            ]
+          }
+        },
+        "annotations": {
+          "readOnlyHint": true
+        },
+        "description": "Metadata for the currently open drawing",
+        "mimeType": "application/json",
+        "name": "Current Drawing Info",
+        "uri": "autocad://drawing/info"
+      },
+      {
+        "_meta": {
+          "fastmcp": {
+            "tags": [
+              "layer"
+            ]
+          }
+        },
+        "annotations": {
+          "readOnlyHint": true
+        },
+        "description": "All layers in the current drawing with properties",
+        "mimeType": "application/json",
+        "name": "Layer List",
+        "uri": "autocad://layers"
+      },
+      {
+        "_meta": {
+          "fastmcp": {
+            "tags": [
+              "block"
+            ]
+          }
+        },
+        "annotations": {
+          "readOnlyHint": true
+        },
+        "description": "All block definitions in the current drawing",
+        "mimeType": "application/json",
+        "name": "Block Library",
+        "uri": "autocad://blocks"
+      },
+      {
+        "_meta": {
+          "fastmcp": {
+            "tags": [
+              "analysis"
+            ]
+          }
+        },
+        "annotations": {
+          "readOnlyHint": true
+        },
+        "description": "Entity counts by type and layer",
+        "mimeType": "application/json",
+        "name": "Entity Statistics",
+        "uri": "autocad://entities/stats"
+      },
+      {
+        "_meta": {
+          "fastmcp": {
+            "tags": [
+              "system"
+            ]
+          }
+        },
+        "annotations": {
+          "readOnlyHint": true
+        },
+        "description": "AutoCAD MCP Pro server and backend status",
+        "mimeType": "application/json",
+        "name": "Server Status",
+        "uri": "autocad://system/status"
+      },
+      {
+        "_meta": {
+          "fastmcp": {
+            "tags": [
+              "pid"
+            ]
+          }
+        },
+        "annotations": {
+          "readOnlyHint": true
+        },
+        "description": "Every P&ID symbol pid_symbol_insert can place: families, variants, ports, parameters",
+        "mimeType": "application/json",
+        "name": "P&ID Symbol Catalogue",
+        "uri": "autocad://pid/symbols"
+      },
+      {
+        "_meta": {
+          "fastmcp": {
+            "tags": [
+              "pid",
+              "standards"
+            ]
+          }
+        },
+        "annotations": {
+          "readOnlyHint": true
+        },
+        "description": "ISA-5.1-2009 Table 4.1 letter tables, the tag grammar and its disambiguation rules",
+        "mimeType": "application/json",
+        "name": "ISA-5.1 Identification Letters",
+        "uri": "autocad://standards/isa51"
+      },
+      {
+        "_meta": {
+          "fastmcp": {
+            "tags": [
+              "mech",
+              "standards"
+            ]
+          }
+        },
+        "annotations": {
+          "readOnlyHint": true
+        },
+        "description": "Every authored standards table: edition, table locator, implemented sizes, coverage range and source; the empty feature tables say no rows transcribed",
+        "mimeType": "application/json",
+        "name": "Standards Coverage Manifest",
+        "uri": "autocad://standards/coverage"
+      },
+      {
+        "_meta": {
+          "fastmcp": {
+            "tags": [
+              "recipes",
+              "workflow"
+            ]
+          }
+        },
+        "annotations": {
+          "readOnlyHint": true
+        },
+        "description": "Versioned task recipes: preconditions (backends, capabilities, packs, profiles), inputs, tools and how to run one through cad_batch",
+        "mimeType": "application/json",
+        "name": "Task Recipe Index",
+        "uri": "autocad://recipes/index"
+      }
+    ]
+  },
+  "resources/templates/list": {
+    "resourceTemplates": [
+      {
+        "_meta": {
+          "fastmcp": {
+            "tags": [
+              "entity",
+              "layer"
+            ]
+          }
+        },
+        "annotations": {
+          "readOnlyHint": true
+        },
+        "description": "List all entities on a specific layer",
+        "mimeType": "application/json",
+        "name": "Entities By Layer",
+        "uriTemplate": "autocad://entities/{layer_name}"
+      },
+      {
+        "_meta": {
+          "fastmcp": {
+            "tags": [
+              "recipes",
+              "workflow"
+            ]
+          }
+        },
+        "annotations": {
+          "readOnlyHint": true
+        },
+        "description": "One task recipe: steps in cad_batch's {tool, args, bind} shape, the evidence each leaves and the postconditions to check; an unknown id is refused with the known ones",
+        "mimeType": "application/json",
+        "name": "Task Recipe",
+        "uriTemplate": "autocad://recipes/{recipe_id}"
+      }
+    ]
+  }
+}

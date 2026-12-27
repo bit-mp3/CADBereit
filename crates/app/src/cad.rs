@@ -16,7 +16,6 @@ pub struct Bridge {
     replies: Receiver<V>,
     seq: u64,
     pub tools: Vec<V>,
-    pub com: bool,
 }
 
 fn broken(reason: impl std::fmt::Display) -> Box<Error> {
@@ -215,6 +214,91 @@ pub(crate) fn command(script: &str) -> Result<Command> {
     }
     Ok(cmd)
 }
+/// The compact service advertises its pinned discovery metadata without
+/// starting the optional Python adapter. The live tool schemas are checked
+/// before forwarding the first operation. Never retry a forwarded operation.
+pub struct Connection {
+    pub tools: Vec<V>,
+    pub com: bool,
+    root: String,
+    metadata: Option<V>,
+    running: Option<Bridge>,
+}
+impl Connection {
+    pub fn new(root: &str, full: bool, com: bool) -> Result<Self> {
+        if full || com {
+            let engine = Bridge::start(root, full, com)?;
+            return Ok(Self {
+                tools: engine.tools.clone(),
+                com,
+                root: root.to_owned(),
+                metadata: None,
+                running: Some(engine),
+            });
+        }
+        let folder = std::path::absolute(root).map_err(broken)?;
+        if !folder.is_dir() || folder.to_string_lossy().contains(',') {
+            return err(
+                "INVALID_ROOT",
+                "CAD needs an existing folder without commas",
+            );
+        }
+        // Fail early for a missing installation, without importing modules.
+        let cmd = command("host.py")?;
+        let dir = cmd.get_current_dir().ok_or_else(|| broken("path"))?;
+        if !dir.join("host.py").is_file() || !dir.join("runtime.zip").is_file() {
+            return Err(broken("CAD adapter files"));
+        }
+        let meta: V = serde_json::from_str(include_str!("cad-discovery.json")).map_err(broken)?;
+        let tools = meta["tools/list"]["tools"]
+            .as_array()
+            .ok_or_else(|| broken("tools"))?
+            .clone();
+        Ok(Self {
+            tools,
+            com: false,
+            root: root.to_owned(),
+            metadata: Some(meta),
+            running: None,
+        })
+    }
+    pub fn has(&self, name: &str) -> bool {
+        self.tools.iter().any(|t| t["name"] == name)
+    }
+    pub fn loaded(&self) -> bool {
+        self.running.is_some()
+    }
+    pub fn request(&mut self, method: &str, params: V) -> Result<V> {
+        if self.running.is_none() {
+            if matches!(
+                method,
+                "resources/list" | "prompts/list" | "resources/templates/list"
+            ) && params
+                .as_object()
+                .is_some_and(|p| p.keys().all(|k| k == "_meta"))
+                && let Some(data) = self.metadata.as_ref().and_then(|m| m.get(method))
+            {
+                return Ok(json!({"jsonrpc":"2.0","id":0,"result":data}));
+            }
+            let engine = Bridge::start(&self.root, false, false)?;
+            if self.tools.len() != engine.tools.len()
+                || !self.tools.iter().all(|tool| {
+                    engine.tools.iter().any(|real| {
+                        real["name"] == tool["name"] && real["inputSchema"] == tool["inputSchema"]
+                    })
+                })
+            {
+                return Err(broken(
+                    "CAD adapter schema changed. Rebuild the discovery metadata",
+                ));
+            }
+            self.running = Some(engine);
+            self.metadata = None;
+        }
+        self.running.as_mut().unwrap().request(method, params)
+    }
+}
+
 impl Bridge {
     pub fn start(root: &str, full: bool, com: bool) -> Result<Self> {
         let folder = std::path::absolute(root).map_err(broken)?;
@@ -261,7 +345,6 @@ impl Bridge {
             replies,
             seq: 0,
             tools: vec![],
-            com,
         };
         engine.request("initialize",json!({"protocolVersion":"2025-11-25","capabilities":{},"clientInfo":{"name":crate::command_name(),"version":env!("CARGO_PKG_VERSION")}}))?;
         engine.send(&json!({"jsonrpc":"2.0","method":"notifications/initialized"}))?;

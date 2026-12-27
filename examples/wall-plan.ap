@@ -1,0 +1,41 @@
+units("mm")
+param W = 10400
+param D = 6400
+param T = 240
+param P = 120
+param H = 3000
+param A = 3240
+param B = 7160
+param C = 2260
+L = level(z=0)
+outline = rect((0,0),(W,D))
+shell = wall_ring(outline,side="outside",base=L,height=H,thickness=T)
+partition = wall((0,C),(W,C),base=L,height=H,thickness=P)
+west = wall((A,C+P/2),(A,D),base=L,height=H,thickness=P)
+east = wall((B,C+P/2),(B,D),base=L,height=H,thickness=P)
+archive = wall((B,0),(B,C-P/2),base=L,height=H,thickness=P)
+main = door(shell.south,center_x=5200,width=1100,height=2100,sill=0,hinge="start",swing="in")
+cabinet1 = door(partition,center_x=2370,width=900,height=2100,sill=0,hinge="end",swing="out")
+meeting = door(partition,center_x=4100,width=900,height=2100,sill=0,hinge="start",swing="out")
+cabinet2 = door(partition,center_x=8010,width=900,height=2100,sill=0,hinge="start",swing="out")
+storage = door(archive,offset=650,width=900,height=2100,sill=0,hinge="start",swing="in")
+glazing1 = window(shell.north,center_x=1590,width=1800,height=1500,sill=900)
+glazing2 = window(shell.north,center_x=5200,width=2100,height=1500,sill=900)
+glazing3 = window(shell.north,center_x=W-1590,width=1800,height=1500,sill=900)
+glazing4 = window(shell.south,center_x=1590,width=1800,height=1500,sill=900)
+glazing5 = window(shell.south,center_x=W-1590,width=1800,height=1500,sill=900)
+space1 = auto_room(at=(2600,1100),level=L,name="Холл",number="01")
+space2 = auto_room(at=(1590,4360),level=L,name="Кабинет",number="02")
+space3 = auto_room(at=(5200,4360),level=L,name="Переговорная",number="03")
+space4 = auto_room(at=(8810,4360),level=L,name="Кабинет",number="04")
+space5 = auto_room(at=(8810,1100),level=L,name="Приёмная",number="05")
+g1 = axis(x=-T/2,label="1")
+g2 = axis(x=A,label="2")
+g3 = axis(x=B,label="3")
+g4 = axis(x=W+T/2,label="4")
+ga = axis(y=-T/2,label="А")
+gb = axis(y=C,label="Б")
+gc = axis(y=D+T/2,label="В")
+v = plan(level=L,cut=1200,title="План на отм. 0,000")
+  | grid("all") | dimensions("overall","grid","openings") | labels("rooms")
+sheet1 = sheet("A3",scale=50,views=[v],title="План этажа")

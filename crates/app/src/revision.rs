@@ -169,7 +169,7 @@ fn run(root: &Root, q: Request, autocad: bool) -> Result<Value> {
 
 // The signed AutoCAD lookup, typed allowlist, native save and second-process
 // AUDIT are shared with Studio. No drawing or output paths enter Node.
-fn native(raw: &[u8], request: &Value) -> Result<(Vec<u8>, Value)> {
+pub(crate) fn native(raw: &[u8], request: &Value) -> Result<(Vec<u8>, Value)> {
     let unavailable = || {
         Error::new(
             "CORE_DISABLED",
@@ -192,6 +192,10 @@ fn native(raw: &[u8], request: &Value) -> Result<(Vec<u8>, Value)> {
     {
         return Err(unavailable());
     }
+    let scan = matches!(request["mode"].as_str(), Some("scan" | "understand"));
+    let proof = request["mode"] == "proof";
+    let repair = request["mode"] == "repair";
+    let cap = if proof { 64 * MIB } else { 8 * MIB };
     let request = request.to_string();
     if request.len() > MIB {
         return err("LIMIT", "Core request exceeds 1 MiB");
@@ -222,7 +226,7 @@ fn native(raw: &[u8], request: &Value) -> Result<(Vec<u8>, Value)> {
             input.write_all(raw)?;
             input.write_all(request.as_bytes())
         });
-        let read = scope.spawn(|| out.take((9 * MIB + 1) as u64).read_to_end(&mut data));
+        let read = scope.spawn(|| out.take((cap + MIB + 5) as u64).read_to_end(&mut data));
         let diagnostic = scope.spawn(move || -> std::io::Result<Vec<u8>> {
             let mut message = vec![];
             diag.take(8192).read_to_end(&mut message)?;
@@ -233,7 +237,7 @@ fn native(raw: &[u8], request: &Value) -> Result<(Vec<u8>, Value)> {
             if let Some(s) = child.try_wait().map_err(io)? {
                 break s;
             }
-            if t.elapsed() > Duration::from_secs(350) {
+            if t.elapsed() > Duration::from_secs(if repair { 1100 } else { 460 }) {
                 let _ = child.kill();
                 let _ = child.wait();
                 return err("TIMEOUT", "AutoCAD revision timed out");
@@ -249,11 +253,37 @@ fn native(raw: &[u8], request: &Value) -> Result<(Vec<u8>, Value)> {
                 "CORE_STALE" => "SOURCE_CHANGED",
                 "CORE_PATCH" => "CORE_PATCH",
                 "CORE_DIMSTYLE" => "CORE_DIMSTYLE",
-                "CORE_AUDIT" => "CORE_AUDIT",
+                "CORE_AUDIT" => {
+                    return err(
+                        "CORE_AUDIT",
+                        crate::tr(
+                            "AutoCAD обнаружил ошибки базы DWG. Выполните review_dwg в режиме scan, затем repair_database в новый файл. Проверьте копию и печать перед повторной правкой.",
+                            "AutoCAD found database errors. Run review_dwg in scan mode, then repair_database to a new file. Check the copy and plot before retrying.",
+                        ),
+                    );
+                }
                 "CORE_IDENTITY" => "CORE_IDENTITY",
                 "CORE_LIMIT" => "LIMIT",
                 "CORE_VERIFY" => "CORE_VERIFY",
                 "CORE_DISABLED" => "CORE_DISABLED",
+                "CORE_PAPER" => {
+                    return err(
+                        "CORE_PAPER",
+                        "Select 1 to 6 existing metric A0 to A4 paper layouts",
+                    );
+                }
+                "CORE_RENDER" => {
+                    return err(
+                        "CORE_RENDER",
+                        "Set CADBEREIT_PDFTOPPM to an absolute path to pdftoppm.exe",
+                    );
+                }
+                "CORE_PLOT" => {
+                    return err(
+                        "CORE_PLOT",
+                        "Check the requested layout, media and CADBEREIT_PLOT_LANG (ru/en)",
+                    );
+                }
                 _ => "CORE_RUN",
             };
             return err(
@@ -268,14 +298,110 @@ fn native(raw: &[u8], request: &Value) -> Result<(Vec<u8>, Value)> {
     let n = u32::from_le_bytes(data.get(..4).ok_or_else(bad)?.try_into().unwrap()) as usize;
     if n > MIB
         || data.len() <= n + 4
-        || data.len() > n + 4 + 8 * MIB
-        || !data[n + 4..].starts_with(b"AC10")
+        || data.len() > n + 4 + cap
+        || (!proof && !data[n + 4..].starts_with(b"AC10"))
     {
         return Err(bad());
     }
     let report: Value = serde_json::from_slice(&data[4..n + 4]).map_err(|_| bad())?;
-    if report["audit_errors"] != 0 || report["sha256"] != sha(&data[n + 4..]) {
+    if (scan && data[n + 4..] != *raw)
+        || (!scan && !proof && report["audit_errors"] != 0)
+        || (proof && report["source_sha256"] != sha(raw))
+        || report["sha256"] != sha(&data[n + 4..])
+    {
         return Err(bad());
     }
     Ok((data.split_off(n + 4), report))
+}
+
+pub fn review_schema(en: bool) -> Value {
+    let description = if en {
+        "Scan a trusted DWG in AutoCAD. Use the scan hash and new DWG path. repair checks the database, adjusts justified TEXT alignment points to keep measured baselines and optionally moves free model notes on free_layers. repair_database and fix_labels are separate actions. Compare with proof_dwg."
+    } else {
+        "Сначала scan в AutoCAD. Для исправления нужны хеш и новый DWG. repair проверяет базу, корректирует точки выравнивания TEXT для сохранения положения текста и обрабатывает свободные примечания на free_layers. Отдельно доступны repair_database и fix_labels. Сравните печать через proof_dwg."
+    };
+    json!({"name":"review_dwg","description":description,
+    "annotations":{"destructiveHint":false,"openWorldHint":false},
+    "inputSchema":{"type":"object","additionalProperties":false,
+      "required":["drawing","trusted"],"properties":{
+        "drawing":{"type":"string","pattern":"\\.[dD][wW][gG]$"},
+        "trusted":{"type":"boolean","const":true},
+        "mode":{"type":"string","enum":["scan","repair_database","fix_labels","repair"],"default":"scan"},
+        "source_sha256":{"type":"string","pattern":"^[a-fA-F0-9]{64}$"},
+        "out":{"type":"string"},
+        "offset":{"type":"integer","minimum":0,"maximum":100000},
+        "free_layers":{"type":"array","maxItems":16,"items":{"type":"string","minLength":1,"maxLength":255}}
+      }}})
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Review {
+    drawing: String,
+    trusted: bool,
+    mode: Option<String>,
+    source_sha256: Option<String>,
+    out: Option<String>,
+    #[serde(default)]
+    offset: usize,
+    #[serde(default)]
+    free_layers: Vec<String>,
+}
+
+pub fn review(root: &Root, args: Value) -> Result<Value> {
+    let _budget = budget::Guard::request();
+    let bad = || {
+        Error::new(
+            "ARGUMENT",
+            "Use a trusted DWG. Repairs require a scan hash and new DWG path. Use free_layers for free notes only.",
+        )
+    };
+    let q: Review = serde_json::from_value(args).map_err(|_| bad())?;
+    let mode = q.mode.as_deref().unwrap_or("scan");
+    let scan = mode == "scan";
+    if !q.trusted
+        || extension(&q.drawing) != "dwg"
+        || !matches!(mode, "scan" | "repair_database" | "fix_labels" | "repair")
+        || scan == q.out.is_some()
+        || q.out.as_ref().is_some_and(|p| extension(p) != "dwg")
+        || (!scan && (q.source_sha256.is_none() || q.offset != 0))
+        || q.offset > 100_000
+        || q.free_layers.len() > 16
+        || q.free_layers
+            .iter()
+            .any(|s| s.trim().is_empty() || s.len() > 1020)
+        || (mode == "fix_labels" && q.free_layers.is_empty())
+        || (mode == "repair_database" && !q.free_layers.is_empty())
+    {
+        return Err(bad());
+    }
+    let mut output = root.fresh()?;
+    if let Some(path) = &q.out {
+        output.preflight(std::slice::from_ref(path), true)?;
+    }
+    let raw = root.read_bytes(&q.drawing, 8 * MIB)?;
+    if !raw.starts_with(b"AC10") {
+        return err("FORMAT", "Expected a DWG");
+    }
+    let digest = sha(&raw);
+    if q.source_sha256
+        .as_ref()
+        .is_some_and(|s| !s.eq_ignore_ascii_case(&digest))
+    {
+        return err("SOURCE_CHANGED", "Scan this drawing again");
+    }
+    let request = json!({"trusted":true,"mode":mode,"source_sha256":digest,"free_layers":q.free_layers,"offset":q.offset});
+    let (result, mut report) = native(&raw, &request)?;
+    if root.read_bytes(&q.drawing, 8 * MIB)? != raw {
+        return err("SOURCE_CHANGED", "Drawing changed during review");
+    }
+    let changed = result != raw;
+    if let Some(path) = q.out.filter(|_| changed) {
+        output.publish(&path, &result)?;
+        report["path"] = json!(path);
+    }
+    report["committed"] = json!(changed);
+    report["drawing"] = json!(q.drawing);
+    report["source_sha256"] = json!(digest);
+    Ok(report)
 }

@@ -2,6 +2,14 @@
 
 [Руководство на русском](README-RU.md)
 
+Use `trace_dwg` for untagged DWG or DXF centerlines, with an optional `baseline` drawing to compare. For a room schedule, use `understand_dwg` with `section="rooms"`. [Examples](../../docs/QUALITY.md)
+
+Run `Start-EN.cmd` and open `Workspace-EN` in your MCP client. Use `understand_dwg` for offline search, building features, networks and sheets. The five-room example is in `examples/wall-plan.ap`.
+
+To check a drawing in AutoCAD run `Review-DWG.cmd` and open `WorkspaceReview`. Scan with `review_dwg`, use `repair` for a copy with verified text placement, then compare plots with `proof_dwg`. [Instructions and limitations](../../docs/QUALITY.md#english).
+
+Use `verify_tgv` or run `cadbereit check-tgv house.dwg` from the drawing folder for annotated CADBereit projects. Check enclosed spaces, heating, exhaust, the riser diagram and the district network. The report lists affected floors when draft is insufficient. A file without an embedded schedule returns `unverified`.
+
 ## Open the editor
 
 Extract the entire archive and run **`CADBereit.exe --en`** or double-click **`Studio-EN.cmd`**. The EXE closes its local server automatically after the last tab closes. The command script displays the local address and diagnostic messages.
@@ -32,7 +40,9 @@ CADBereit turns a project script into plans, sections, dimensions and drawing sh
 Keep the original launcher names. Each launcher selects its language from its filename. Both working folders can coexist with separate client profiles and output files. The workshop demo keeps its original Russian labels. The office example below uses English drawing text. Commands and project filenames are the same in both languages.
 
 1. Extract the entire `CADBereit-Windows-x64-@VERSION@.zip` archive into a new permanent local folder where you can write files. Avoid `$`, `%` and braces in its path.
-2. Run `Start-EN.cmd`. It checks the installation and creates `Workspace-EN` with example projects, client profiles and three title block forms. The catalog contains 13 sample blocks. Put your project inputs in `Workspace-EN/input`.
+2. Use `trace_dwg` for untagged DWG or DXF centerlines, with an optional `baseline` drawing to compare. For a room schedule, use `understand_dwg` with `section="rooms"`. [Examples](../../docs/QUALITY.md)
+
+Run `Start-EN.cmd`. It checks the installation and creates `Workspace-EN` with example projects, client profiles and three title block forms. The catalog contains 13 sample blocks. Put your project inputs in `Workspace-EN/input`.
 3. Run `Demo-EN.cmd`. The workshop example produces four sheets covering a plan, a section, ventilation, an axonometric view and utility networks. Open the printed path to `sheets.pdf` under `Workspace-EN/issue`. If a DWG was created, check its layout tabs in your CAD application.
 
 Add `--quiet` to any launcher to skip the final keypress. When running `cadbereit.exe` directly, use `--lang en` or `--lang ru` for one command. In PowerShell, set `$env:CADBEREIT_LANG = 'en'` or `$env:CADBEREIT_LANG = 'ru'` for the current session.

@@ -4,23 +4,31 @@
 
 # CADBereit | MCP for AutoCAD
 
-**Connect an AI agent to AutoCAD to draft plans, revise copies of DWG and DXF files, and check layouts before plotting.** CADBereit runs locally. Your agent can request measurements, conflict coordinates and cropped previews through MCP. Studio is optional.
+**Give an agent a DWG, ask it to check the plan, then compare the revised copy with the original.** CADBereit connects AutoCAD to Codex, Claude, Gemini CLI and other MCP clients. It runs locally and can also create new drawings, lay out sheets and export DWG, DXF and PDF files.
 
-[**Download for Windows x64 · 0.4.0**](https://github.com/bit-mp3/CADBereit/releases/download/v0.4.0/CADBereit-Windows-x64-0.4.0.zip) · [Release notes](https://github.com/bit-mp3/CADBereit/releases/tag/v0.4.0) · [Studio guide](docs/STUDIO.md#english) · [Sample DWG](https://raw.githubusercontent.com/bit-mp3/CADBereit/v0.4.0/docs/samples/room-en.dwg) · [PDF sheets](docs/samples/room-en.pdf)
+[**Download for Windows x64 · 0.5.0**](https://github.com/bit-mp3/CADBereit/releases/download/v0.5.0/CADBereit-Windows-x64-0.5.0.zip) · [Release notes and checksums](https://github.com/bit-mp3/CADBereit/releases/tag/v0.5.0) · [DWG review guide](docs/QUALITY.md#english) · [Sample drawing set](docs/samples/workshop.pdf)
 
-## New in 0.4.0
+## New in 0.5.0
 
-- **Monochrome output.** Section levels appear on both sides. Arrow tips stay at the correct elevation when labels move.
-- **Layout checks.** Locate text collisions, lines crossing dimensions and labels outside the sheet. Test label and level adjustments on a copy. Strict export blocks unresolved conflicts.
-- **Resumable plotting.** Submit up to 32 jobs with `batch`. After a failure, repeat the request to verify existing DWG and PDF files and plot the missing views.
+| Task | What the agent gets |
+| --- | --- |
+| Read an existing plan | `understand_dwg` measures room outlines, compares areas with labels and identifies rooms on either side of an opening. It lists passages separately when there is no evidence of a door leaf. |
+| Compare service routes | `trace_dwg` measures lines, arcs and polylines. It flags gaps, overlaps and closely spaced taps. Pass a second drawing as `baseline` to compare revisions. |
+| Keep labels in position | `review_dwg` checks the DWG database and measures text in AutoCAD. When repairing a copy, it compensates for verified changes in justified text and rechecks the saved file. |
+| Compare plots | `proof_dwg` plots selected paper layouts with AutoCAD and locates changed regions against a previous plot. |
+| Check a service model | `verify_tgv` compares geometry with embedded heating, ventilation and district network data. For an ordinary DWG without this data, start with the first two tools. |
+
+Reading DWG files requires the Windows package and .NET 8 x64. Native DWG repairs and plot comparisons require AutoCAD. The `--cad` profile loads its additional engine on demand. The MCP workflow runs without a browser.
 
 ## Start with an agent
 
-Extract the ZIP, run **`Start-EN.cmd`**, then open `Workspace-EN` in your MCP client. The folder contains profiles for Codex, Claude, Gemini CLI and other clients. Enable the `cadbereit` server and try this request
+1. Extract the entire ZIP. Run **`Start-EN.cmd`** and open `Workspace-EN` in your MCP client. For native AutoCAD checks and plots, use **`Review-DWG.cmd`** and `WorkspaceReview`.
+2. Enable the `cadbereit` server. Put a copy of the drawing in that workspace as `plan.dwg`.
+3. Try this request
 
-> Open examples/room-en.ap with styles/en-arch.json. Change the office width to 7200 mm. Show the plan and sections, check the labels and export to issue/office01.
+> Inspect plan.dwg. List rooms, compare measured areas with labels and find gaps in the supply and return lines. Include the layer, coordinates and object handle for each finding. Report any gaps in coverage. Leave the file unchanged.
 
-AutoCAD plot verification requires additional components. [Setup and batch example](docs/QUALITY.md#english).
+Recognition depends on the drawing structure. Check inferred boundaries and openings against the plan. Preview edits with `revise` and `dry_run=true`, save a new copy, then compare the plots. [Setup and examples](docs/QUALITY.md#english).
 
 ## Local Studio editor
 

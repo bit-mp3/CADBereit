@@ -6,13 +6,14 @@ use std::f64::consts::{PI, TAU};
 fn xy(g: Tags<'_>, k: i32) -> Option<[f64; 2]> {
     Some([number(g, k)?, number(g, k + 10)?])
 }
-fn closed(g: Tags<'_>) -> bool {
+pub(super) fn closed(g: Tags<'_>) -> bool {
     number(g, 70).unwrap_or(0.) as u32 & 1 != 0
 }
-fn planar(g: Tags<'_>) -> bool {
+pub(super) fn planar(g: Tags<'_>) -> bool {
     number(g, 210).unwrap_or(0.) == 0.
         && number(g, 220).unwrap_or(0.) == 0.
-        && number(g, 230).unwrap_or(1.).abs() == 1.
+        // AutoCAD normalizes extrusion on save, sometimes one ULP below 1.
+        && (number(g, 230).unwrap_or(1.).abs() - 1.).abs() <= 4. * f64::EPSILON
 }
 // Transfer only native, planar X/Y dimensions whose measured value can be
 // reconstructed from the extension origins. Never infer it from graphics in *D.
@@ -87,7 +88,7 @@ fn vertex(g: Tags<'_>) -> Option<[f64; 3]> {
     };
     Some([number(g, 10)?, number(g, 20)?, b])
 }
-fn vertices(row: &Row<'_>) -> Option<Vec<[f64; 3]>> {
+pub(super) fn vertices(row: &Row<'_>) -> Option<Vec<[f64; 3]>> {
     let g = row.tags;
     let pts = if row.kind == "LWPOLYLINE" {
         let v = g
@@ -111,7 +112,7 @@ fn vertices(row: &Row<'_>) -> Option<Vec<[f64; 3]>> {
     };
     (pts.len() >= 2).then_some(pts)
 }
-fn arc_angles(g: Tags<'_>) -> Option<(f64, f64)> {
+pub(super) fn arc_angles(g: Tags<'_>) -> Option<(f64, f64)> {
     let a = number(g, 50)?;
     let b = number(g, 51)?;
     let span = (b - a).rem_euclid(360.);
@@ -296,7 +297,7 @@ fn paper(g: Tags<'_>) -> Option<Value> {
         std::mem::swap(&mut w, &mut h);
     }
     let factor = if code == 1 { 25.4 } else { 1. };
-    Some(json!({"name":name,"units":code,"width":w/factor,"height":h/factor}))
+    Some(json!({"name":name,"handle":get(g,5),"units":code,"width":w/factor,"height":h/factor}))
 }
 fn shape(row: &Row<'_>) -> Option<Value> {
     let g = row.tags;
@@ -514,7 +515,26 @@ fn display(row: &Row<'_>, top: bool) -> Value {
         json!({"layer":row.layer,"type":row.kind})
     };
     geometry(row, &mut value, true);
+    if matches!(row.kind, "TEXT" | "MTEXT" | "ATTDEF") {
+        value["text_style"] = json!(get(row.tags, 7).unwrap_or("Standard"));
+    }
     value
+}
+
+// Keep only filenames. Never open a font path taken from a drawing.
+fn text_styles(tags: Tags<'_>) -> Vec<Value> {
+    let basename = |s: &str| s.rsplit(['/', '\\']).next().unwrap_or("").to_string();
+    tags.chunk_by(|_, b| b.0 != 0)
+        .filter(|g| g[0] == (0, "STYLE"))
+        .filter_map(|g| {
+            let name = get(g, 2)?;
+            if name.is_empty() {
+                return None;
+            }
+            Some(json!({"name":name, "font":basename(get(g,3).unwrap_or("")),
+                "bigfont":basename(get(g,4).unwrap_or(""))}))
+        })
+        .collect()
 }
 
 /// JSON for the optional local viewer. Keep file size and expansion bounded.
@@ -618,6 +638,7 @@ pub fn build(raw: &str) -> Result<Value> {
         },
     )?;
     let result = json!({"format":"CADBereit.scene.1","insunits":doc.units,"layouts":layouts,"papers":papers,"paper_units":paper_units(&doc),"review":review,
+        "text_styles":text_styles(&doc.pairs),
         "additions":crate::selection::append::capabilities(raw,&doc),
         "layers":layers.into_values().collect::<Vec<_>>(),"blocks":blocks,"entities":entities,"groups":groups});
     if result.to_string().len() > 34 * 1024 * 1024 {
@@ -629,6 +650,23 @@ pub fn build(raw: &str) -> Result<Value> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn text_style_inventory_does_not_expose_paths() {
+        let tags = [
+            (0, "STYLE"),
+            (2, "A"),
+            (3, r"C:\private\arial.ttf"),
+            (4, "dir/extra.shx"),
+            (0, "TEXT"),
+            (7, "A"),
+            (3, "not a font"),
+        ];
+        assert_eq!(
+            text_styles(&tags),
+            vec![json!({"name":"A","font":"arial.ttf","bigfont":"extra.shx"})]
+        );
+    }
 
     #[test]
     fn transfer_uses_measured_axis_and_extension_origins_only() {

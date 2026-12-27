@@ -5,6 +5,14 @@ description: Create, edit and check drawings with local CADBereit. Use for .ap a
 
 # CADBereit
 
+Use `understand_dwg` with `section="openings"` for the paged opening schedule. Follow `next` with the same `source_sha256`. `doors` lists evidence of doors, `passages` lists supported partition gaps between different rooms without assuming a door leaf. Check `rooms`, `room_marks` and `handles`. For simple swings, `leaf_mm` comes from the arc. Review `conflicting_doors`, `adjacency_check` and `width_check`. Keep unknown sides unresolved.
+
+Resolve each `blocking_reasons` entry. A zero `issue_count` covers drawing conflicts only. Check `unmeasured_by_reason`, `unmeasured_examples` and the audit. `awaiting_visual_check` still needs inspection of all plots with `proof_dwg`.
+
+For XDATA, supply a known earlier revision of the same drawing as `baseline`, pin both `source_sha256` values and match layers, window and units. `proposal.restores_baseline` requires a single gap and exact agreement of all exposed entity records after a trial change. Otherwise read `blocked_reason`. Keep application data intact. Test `proposal.operations` with `revise` and `dry_run=true`, write a new copy, then repeat `trace_dwg`, `review_dwg` and plot comparison. Geometry alone cannot validate external links.
+
+For a foreign DWG start with `understand_dwg(drawing="plan.dwg")`, then use `section="rooms"` with the next offset. Check area sources, layer visibility, mismatches and coverage. On untagged DWG or DXF use `trace_dwg` with `section="layers"` to choose exact `layers` and an optional `window`. Compare with `baseline` containing its own drawing, layers and window. Specify window coordinates in drawing units. Reports use mm and m. Crossings in plan alone do not prove a joint. Check fittings before using a gap proposal. Pass the hash and the selected `candidate_operation` in `operations` to `revise` with `dry_run=true`. Only edit approved entities in a new copy. Measure it again. Also use `verify_tgv` for drawings with embedded calculations. Explain any `needs_review` status.
+
 If the server advertises `check`, inspect the layout before delivery. Use `preview(issue=0)` to examine the first conflict, try `autofix`, then use `export` with `strict_layout=true`. Run `batch` on saved sources without a project argument. For a single AutoCAD model view, request `proof=true` only when available and working with trusted inputs. Report layout checks, plot verification and human review separately.
 
 Use the `cadbereit` MCP server. Some clients prefix tool names with the server name. If the client has a terminal but no MCP access, check the executable path in `Profiles/launch.json` against the installed CADBereit program, then run its CLI from the project folder. Use `cadbereit --help` for options. Preserve folder trust, global settings and permissions.
@@ -46,6 +54,12 @@ If the `autocad` tool is enabled, start with `action="help"`, then `status` and 
 - In CADBereit Share use Form 3 by default for SPDS drawing sheets. Use `job=album("builtin",first=3,next=3,start="001")` for shared project fields and adjust the starting number. A single `sheet(...)` works on its own. Use forms 1 and 2 only when requested. Verify grid coordinates against the brief. Disable automatic shell axes with `grid("none")` when needed. A profile with six forms offers 5 and 6 for first and continuation sheets. Set `first` and `next` to the same number for identical blocks. To load an external profile, replace `"builtin"` with a path such as `"templates/forms.json"`.
 - Add `s1=sheet("A3",scale=50,views=[p1],title="Plan")` and subsequent sheets in the required order. Override an individual sheet with `form`. Use `form=0` for the frame alone. Numbers advance automatically. Confirm the starting number when continuing a previous set.
 - In `eval`, use `fill("job",code="УЧ-02")` for common fields or `fill("s2",code="УЧ-02-А")` for a single sheet. Check `inspect(query="sheets")` and `inspect(view="s2",query="stamp")`. Leave unsupported signatures, approvals and dates blank. Inspect every changed title block for clipping and text in the wrong cell.
+
+## Check heating and ventilation
+
+When available, call `verify_tgv` with `drawing` and the current `source_sha256`. For `cadbereit.tgv/1` drawings compare the enclosed spaces, doors, panels, pipes, shaft clearances, grilles, riser diagram and site network against the calculation schedule. Files without a schedule return `unverified`. Measure those separately and state the actual coverage.
+
+Keep the inlet scenario visible. If catalogue points for identical parallel valves are available, supply `inlet_curve` as pairs [m³/h per valve, Pa] ordered by increasing flow. Flag out-of-range values. Report affected floors and reasons for `needs_review`. For `failed`, correct the source and verify a new copy. Read the `engineering` field of `proof_dwg` separately from plotting and CAD audit results.
 
 ## Verify and deliver
 

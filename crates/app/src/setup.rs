@@ -102,10 +102,27 @@ fn settings(
     } else if dwg {
         args.push("--dwg")
     }
-    let mut names = vec!["inspect", "eval", "export", "tx"];
+    let mut names = vec!["inspect", "eval", "export", "tx", "revise"];
     if quality {
         args.push("--quality");
-        names.extend(["revise", "draw", "check", "autofix", "preview", "batch"]);
+        names.extend([
+            "draw",
+            "check",
+            "autofix",
+            "preview",
+            "batch",
+            "verify_tgv",
+            "trace_dwg",
+        ]);
+        if dwg {
+            names.push("understand_dwg");
+        }
+        if autocad {
+            names.push("review_dwg");
+            if dwg {
+                names.push("proof_dwg");
+            }
+        }
     }
     if autocad {
         args.push("--autocad");
@@ -265,6 +282,10 @@ fn templates(entries: &mut Entries) {
     entries.insert("examples/album.ap", ALBUM.as_bytes().to_vec());
     entries.insert("examples/continuation.ap", CONTINUATION.as_bytes().to_vec());
     entries.insert("examples/workshop.ap", WORKSHOP.to_vec());
+    entries.insert(
+        "examples/wall-plan.ap",
+        include_bytes!("../../../examples/wall-plan.ap").to_vec(),
+    );
     entries.insert("examples/workshop-brief.md", BRIEF.to_vec());
     entries.insert(
         "styles/ru-arch.json",
@@ -404,15 +425,24 @@ mod tests {
             .as_array()
             .unwrap();
         assert!(tools.contains(&json!("batch")) && tools.contains(&json!("preview")));
-        assert_eq!(tools.len(), 14);
+        for name in [
+            "verify_tgv",
+            "trace_dwg",
+            "understand_dwg",
+            "review_dwg",
+            "proof_dwg",
+        ] {
+            assert!(tools.contains(&json!(name)));
+        }
+        assert_eq!(tools.len(), 19);
     }
     #[test]
     fn cad_profiles_are_opt_in_and_keep_the_same_root() {
         for (acad, cad, len) in [
-            (false, false, 4),
-            (true, false, 5),
-            (false, true, 7),
-            (true, true, 8),
+            (false, false, 5),
+            (true, false, 6),
+            (false, true, 8),
+            (true, true, 9),
         ] {
             let config = settings("ap", "work", false, true, acad, cad, false);
             let parse = |file: &str| serde_json::from_slice::<Value>(&config[file]).unwrap();

@@ -141,7 +141,7 @@ struct Server<'a> {
     per_request: V,
     projects: BTreeMap<String, Session>,
     state: u8,
-    cad: Option<crate::cad::Bridge>,
+    cad: Option<crate::cad::Connection>,
     nano: Option<String>,
 }
 impl Server<'_> {
@@ -291,6 +291,34 @@ impl Server<'_> {
                     let v = crate::cad::norms(query).unwrap_or_else(|e| json!({"error":e}));
                     break 'call tool_result(v, None);
                 }
+                if name == "trace_dwg" {
+                    let result =
+                        crate::trace::run(&self.legacy.root, self.legacy.dwg.as_ref(), args)
+                            .unwrap_or_else(|e| json!({"error":e,"committed":false}));
+                    break 'call tool_result(result, None);
+                }
+                if name == "verify_tgv" {
+                    let result = crate::tgv::run(&self.legacy.root, self.legacy.dwg.as_ref(), args)
+                        .unwrap_or_else(
+                            |e| json!({"error":e,"releasable":false,"committed":false}),
+                        );
+                    break 'call tool_result(result, None);
+                }
+                if matches!(name, "understand_dwg" | "proof_dwg") {
+                    let (value, image) = crate::dwg_tools::run(
+                        &self.legacy.root,
+                        self.legacy.dwg.as_ref(),
+                        name,
+                        args,
+                    )
+                    .unwrap_or_else(|e| (json!({"error":e,"committed":false}), None));
+                    break 'call tool_result(value, image);
+                }
+                if name == "review_dwg" {
+                    let value = crate::revision::review(&self.legacy.root, args)
+                        .unwrap_or_else(|e| json!({"error":e,"committed":false}));
+                    break 'call tool_result(value, None);
+                }
                 if name == "revise" {
                     let allowed = list.as_array()?.iter().any(|t| t["name"] == "autocad");
                     let v = crate::revision::mcp(&self.legacy.root, args, allowed)
@@ -400,6 +428,7 @@ impl Server<'_> {
                     v["quality"] = json!(quality);
                     v["autocad_enabled"] = json!(allow_plot);
                     v["cad_bridge"] = json!(self.cad.is_some());
+                    v["cad_loaded"] = json!(self.cad.as_ref().is_some_and(|b| b.loaded()));
                     v["tools"] = json!(
                         list.as_array()?
                             .iter()
@@ -415,8 +444,8 @@ impl Server<'_> {
             && list.as_array()?.iter().any(|t| t["name"] == "autofix")
         {
             let help = crate::tr(
-                "Режим проверки. draw создаёт модель, check находит пересечения, preview показывает результат исправлений. export исправляет копию. Для печати одного вида в AutoCAD используйте proof=true, если доступно. Статус layout_only не подтверждает печать.",
-                "Use draw to build, check for overlaps, preview for a corrected view. Export repairs a copy. Use proof=true when available for an AutoCAD model plot. layout_only does not certify the plot.",
+                "Внешние DWG и DXF проверяйте через trace_dwg. Для разбора помещений используйте understand_dwg с section=rooms, если доступно. Для размеченных проектов есть verify_tgv. draw создаёт модель, check находит пересечения, preview показывает результат исправлений. export исправляет копию. Для печати одного вида в AutoCAD используйте proof=true, если доступно. Статус layout_only не подтверждает печать.",
+                "Survey external DWG and DXF routes with trace_dwg. Read room areas with understand_dwg section=rooms when available. Run verify_tgv on tagged projects. Use draw to build, check for overlaps, preview for a corrected view. Export repairs a copy. Use proof=true when available for an AutoCAD model plot. layout_only does not certify the plot.",
             );
             result["instructions"] = json!(format!(
                 "{} {help}",
@@ -444,15 +473,22 @@ impl Server<'_> {
 pub fn serve(
     s: &mut Session,
     enable_autocad: bool,
-    cad: Option<crate::cad::Bridge>,
+    cad: Option<crate::cad::Connection>,
     nano: Option<String>,
     quality: bool,
 ) -> io::Result<()> {
     let en = crate::english();
+    let dwg_available = s.dwg.is_some();
     let combined = |modern| {
         let mut all = tools(modern, enable_autocad, en);
         if quality {
             crate::quality::extend(&mut all, enable_autocad, en);
+            all.as_array_mut()
+                .unwrap()
+                .extend([crate::tgv::schema(en), crate::trace::schema(en)]);
+            if dwg_available {
+                crate::dwg_tools::extend(&mut all, enable_autocad, en);
+            }
         }
         if nano.is_some() {
             all.as_array_mut().unwrap().push(nanocad_tool(en));

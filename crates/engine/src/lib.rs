@@ -83,5 +83,6 @@ pub mod schedule;
 pub mod selection;
 pub mod services;
 pub mod templates;
+pub mod tgv;
 pub mod underlay;
 pub mod views;

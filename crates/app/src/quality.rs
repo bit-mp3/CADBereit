@@ -57,6 +57,9 @@ pub fn extend(list: &mut V, plot: bool, en: bool) {
         items.push(json!({"name":name,"description":if en{eng}else{ru},"inputSchema":{"type":"object","properties":props,"required":required,"additionalProperties":false}}));
     }
     items.push(crate::batch::schema(plot, en));
+    if plot {
+        items.push(crate::revision::review_schema(en));
+    }
 }
 pub struct Plot {
     pub report: V,

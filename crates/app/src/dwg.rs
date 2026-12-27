@@ -26,6 +26,52 @@ fn io_error(e: std::io::Error) -> Box<Error> {
     Error::new("DWG_CONVERSION", e.to_string())
 }
 
+// Some complex linetype captions are returned as Cyrillic UTF-16LE bytes
+// embedded in the adapter's UTF-8 DXF. Repair only that narrow signature.
+// The ordinary DXF parser still rejects controls anywhere else.
+fn captions(text: &str) -> String {
+    if !text.contains('\x04') {
+        return text.to_owned();
+    }
+    let mut result = String::with_capacity(text.len());
+    let mut tags = text.split_inclusive('\n');
+    let mut ltype = false;
+    while let Some(code) = tags.next() {
+        result.push_str(code);
+        let Some(value) = tags.next() else { break };
+        let s = value.trim_end_matches(['\r', '\n']);
+        if code.trim() == "0" {
+            ltype = s.trim() == "LTYPE";
+        }
+        if ltype && code.trim() == "9" && s.contains('\x04') && s.len() <= 1024 {
+            let body = s.strip_suffix('.').unwrap_or(s);
+            let bytes = body.as_bytes();
+            if !bytes.is_empty()
+                && bytes.len() % 2 == 0
+                && bytes
+                    .chunks_exact(2)
+                    .all(|p| p[1] == 4 && matches!(p[0], 1 | 16..=79 | 81))
+            {
+                for p in bytes.chunks_exact(2) {
+                    result.push(char::from_u32(1024 + p[0] as u32).unwrap());
+                }
+                result.push_str(&value[body.len()..]);
+                continue;
+            }
+        }
+        result.push_str(value);
+    }
+    result
+}
+#[test]
+fn cyrillic_linetype_only() {
+    assert_eq!(
+        captions("0\r\nLTYPE\r\n 9\r\n\x12\x04\r\n9\n=\x045\x044\x04.\n"),
+        "0\r\nLTYPE\r\n 9\r\nВ\r\n9\nнед.\n"
+    );
+    let bad = "0\nLTYPE\n9\n\x01\x02\x04\n0\nTEXT\n1\n\x12\x04\n9\n\x12\x04\n";
+    assert_eq!(captions(bad), bad);
+}
 impl Adapter {
     /// Verify the actual runtime and encoder, not just file presence.
     pub fn probe() -> Result<Self> {
@@ -72,7 +118,9 @@ impl Adapter {
         if bytes.len() > 4 * 1024 * 1024 {
             return err("LIMIT", "Преобразованный DXF больше 4 МиБ");
         }
-        String::from_utf8(bytes).map_err(|_| Error::new("DWG_CONVERSION", "Нужен DXF UTF-8"))
+        String::from_utf8(bytes)
+            .map(|s| captions(&s))
+            .map_err(|_| Error::new("DWG_CONVERSION", "Нужен DXF UTF-8"))
     }
     pub fn inspect(&self, raw: &[u8]) -> Result<(String, String)> {
         if raw.len() < 64 || !raw.starts_with(b"AC10") {
@@ -89,7 +137,7 @@ impl Adapter {
             .collect::<String>();
         let text = std::str::from_utf8(data)
             .map_err(|_| Error::new("DWG_CONVERSION", "Expected UTF-8 DXF"))?;
-        Ok((text.to_owned(), hash))
+        Ok((captions(text), hash))
     }
     fn process(&self, dxf: &[u8], decode: Option<&str>) -> Result<Vec<u8>> {
         if dxf.len() > 32 * 1024 * 1024 {

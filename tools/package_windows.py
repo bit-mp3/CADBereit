@@ -11,7 +11,7 @@ from tempfile import TemporaryDirectory
 from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
 ROOT = Path(__file__).resolve().parents[1]
-VERSION = "0.4.0"
+VERSION = "0.5.0"
 RELEASE_NAME = f"CADBereit-Windows-x64-{VERSION}"
 ACADSHARP = "096e161485c821ff900653e07fd453c7337de9c5fb4d2750923545ce76571349"
 NODE_DIST = "node-v24.24.0-win-x64"
@@ -22,11 +22,13 @@ NODE_EXE = "48d1892809ac34d21aed7b21b3fbf6d6a4273b34a6637215e02f2d8fcefcb38e"
 CONTENT = {
     "adapters/cad": "LICENSE corners.py host.py live.py nanocad.py private_job.py proof_stdio.py requirements.txt runtime.zip setup.ps1",
     "tools": "plot_verify.py",
+    "tools/cadbereit_tgv": "__init__.py contract.py dimensioning.py district.py floor.py heating.py labels.py readback.py routing.py ventilation.py wetcore.py",
+    "agents/skills/cadbereit": "SKILL.md SKILL.en.md",
     "adapters/autocad": "check_frames.py operations.md paper.py spds.py",
     "api": "README-RU.md example.py native.mjs openapi.json server.mjs",
     "schemas": "autocad-operations.en.md autocad.en.json autocad.json cadbereit.gbnf tools.en.json tools.json",
     "docs": "LANGUAGE.md SHEETS.md AGENT.md QUALITY.md AUTOCAD-EDIT.md CAD.md THIRD_PARTY.md STUDIO.md REFERENCE.md REVISIONS.md ARCHITECTURE.md BUILD.md",
-    "examples": "studio-brief.md studio.ap workshop-brief.md workshop.ap room-en.ap room.ap album.ap floor-studio.ap revision.json",
+    "examples": "studio-brief.md studio.ap workshop-brief.md workshop.ap room-en.ap room.ap album.ap floor-studio.ap wall-plan.ap revision.json",
     "styles": "en-arch.json ru-arch.json",
     "assets": "LICENSE_DEJAVU shared.json",
     "adapters/dwg": "LICENSE-ACadSharp.txt"
@@ -119,10 +121,13 @@ def package(exe, dwg, autocad, output, node_zip=None, launcher=None):
         files[name+".cmd"] = files[name+"-EN.cmd"] = script
         if name == "Studio":
             files["Studio-AutoCAD.cmd"] = files["Studio-AutoCAD-EN.cmd"] = script
+    files["Review-DWG.cmd"] = read_public("agents/windows-release/Review-DWG.cmd").replace(b"\r\n", b"\n").replace(b"\n", b"\r\n")
     for name in ("app.mjs", "server.mjs", "autocad.mjs", "revise.mjs", "templates.mjs", "reports.mjs", "canvas.mjs", "sketch.mjs", "picker.mjs", "symbols.mjs", "snap.mjs",
                  "drafting.mjs", "edits.mjs", "handles.mjs", "additions.mjs", "inplace.mjs", "pattern.mjs", "batch.mjs", "construction.mjs", "modify.mjs", "reuse.mjs", "floor.mjs", "floor-editor.mjs", "archive.mjs",
                  "index.html", "logo.svg", "ui.css", "Flange-A.dxf", "Flange-B.dxf"):
         files["studio/"+name] = read_public("studio/"+name)
+    for name in "dwg-review dwg-flatten dwg-building dwg-networks dwg-sheets dwg-proof dwg-understand".split():
+        files[f"studio/{name}.mjs"] = read_public(f"studio/{name}.mjs")
     if node_zip is not None:
         if hashlib.sha256(node_zip.read_bytes()).hexdigest() != NODE_ZIP:
             raise ValueError(f"Expected the official {NODE_DIST}.zip")

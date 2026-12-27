@@ -20,6 +20,8 @@ pub use compare::change_index;
 mod groups;
 #[path = "scene.rs"]
 mod scene;
+#[path = "trace.rs"]
+pub mod trace;
 pub use scene::build as drawing_scene;
 pub(super) use scene::geometry;
 use scene::length;

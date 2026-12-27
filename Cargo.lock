@@ -55,11 +55,12 @@ checksum = "95832e849adfb21180ccb6826a99da14e5d266ae5c2e668e1602cf234f153797"
 
 [[package]]
 name = "cadbereit"
-version = "0.4.0"
+version = "0.5.0"
 dependencies = [
  "base64",
  "cadbereit-engine",
  "cap-std",
+ "png",
  "serde",
  "serde_json",
  "sha2",
@@ -67,7 +68,7 @@ dependencies = [
 
 [[package]]
 name = "cadbereit-engine"
-version = "0.4.0"
+version = "0.5.0"
 dependencies = [
  "base64",
  "flate2",
@@ -81,7 +82,7 @@ dependencies = [
 
 [[package]]
 name = "cadbereit-wasm"
-version = "0.4.0"
+version = "0.5.0"
 dependencies = [
  "base64",
  "cadbereit-engine",

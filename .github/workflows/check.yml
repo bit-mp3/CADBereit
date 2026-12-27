@@ -21,8 +21,17 @@ jobs:
       - run: python3 tests/reference.py ./target/debug/cadbereit
       - run: python3 tests/revision.py ./target/debug/cadbereit
       - run: python3 tests/revise_mcp.py ./target/debug/cadbereit
+      - run: python3 tests/trace_mcp.py ./target/debug/cadbereit
+      - run: python3 tests/tgv_mcp.py ./target/debug/cadbereit
       - run: python3 tests/modern.py ./target/debug/cadbereit
       - run: node tests/edits.mjs
+      - run: node tests/dwg-review.mjs
+      - run: node tests/dwg-flatten.mjs
+      - run: node tests/dwg-building.mjs
+      - run: node tests/dwg-networks.mjs
+      - run: node tests/dwg-sheets.mjs
+      - run: node tests/dwg-understand.mjs
+      - run: python3 tests/dwg_review.py ./target/debug/cadbereit
       - run: node tests/pattern.mjs
       - run: node tests/sketch.mjs
       - run: node tests/batch.mjs

@@ -21,6 +21,12 @@ def run():
         src = wd/"input.dxf"
         src.write_bytes(data)
         cmd = [sys.executable,"-I","-B","-X","utf8",str(script),"--out",temp,str(src)]
+        core_setting = Path(__file__).with_name("core.path")
+        if core_setting.is_file():
+            core = Path(core_setting.read_text(encoding="utf-8-sig").strip())
+            if not core.is_absolute() or core.name.lower() != "accoreconsole.exe" or not core.is_file():
+                raise ValueError("Invalid AutoCAD Core Console path")
+            cmd.extend(["--core", str(core)])
         if renderer.is_file():
             cmd.extend(["--renderer",renderer.read_text(encoding="utf-8-sig").strip()])
         if len(sys.argv)==4:

@@ -9,6 +9,8 @@ import {realpath} from "node:fs/promises";
 import {createHash,randomBytes} from "node:crypto";
 import {coord as number,xy,samePoints,points,validPoints,reshapeable,setPoints,canResizeText,canLayer,destination} from "./edits.mjs";
 import {isAddition,addition} from "./additions.mjs";
+import {probe,readProbe,analyze,compareText} from "./dwg-review.mjs";
+import {insights} from "./dwg-understand.mjs";
 
 const run=promisify(execFile);
 const digest=b=>createHash("sha256").update(b).digest("hex");
@@ -258,6 +260,8 @@ export function planEdits(before,ops){
 function comparable(obj){
   const e={...obj};
   delete e.length_xy;delete e.area_xy;delete e.move_anchor;delete e.text_width;
+  if(e.type==="VIEWPORT"&&e.shape?.[0]==="W"&&Array.isArray(e.shape[8]))
+    e.shape=[...e.shape.slice(0,8),e.shape[8].toSorted()];
   if(e.type==="TEXT"&&e.shape?.[0]==="T"&&(e.shape[5]||e.shape[6]))delete e.point;
   if(e.type==="DIMENSION"&&/^\*D\d+$/i.test(e.shape?.[1]))e.shape=["I","*D",...e.shape.slice(2)];
   return e;
@@ -325,6 +329,75 @@ export function checkEdits(before,after,expected,created=[],ids=[],precision=0){
   }
   fail(after.review.total<=before.review.total);
 }
+// On first save of a generated drawing AutoCAD may retain every original
+// dimension block and generate a second, native set. Validate both sets.
+// The general-purpose edit verifier stays strict for external dimensions.
+export function checkReviewEdits(before,after,expected,preserve,priorRegeneration=0){
+  const extra=after.blocks.length-before.blocks.length;
+  if(!preserve||extra<0||(extra===0&&!priorRegeneration)){
+    checkEdits(before,after,expected);
+    return 0;
+  }
+  const fail=b=>demand(b,"CORE_VERIFY");
+  const dims=before.entities.filter(e=>e.type==="DIMENSION");
+  const purged=extra===0&&priorRegeneration===dims.length;
+  fail((purged||extra===dims.length)&&dims.length<=512);
+  const anon=name=>/^\*D\d+$/i.test(name);
+  const refs=indexOf(after),old=new Map(before.blocks.map(b=>[b.name,b]));
+  const next=new Map(after.blocks.map(b=>[b.name,b])),generated=new Set();
+  fail(next.size===after.blocks.length&&old.size===before.blocks.length);
+  const ends=([,a,b])=>[a,b].toSorted(([x,y],[u,v])=>equal(x,u)?y-v:x-u);
+  const midpoint=([,a,b])=>[(a[0]+b[0])/2,(a[1]+b[1])/2];
+  for(const d of dims){
+    const ld=d.linear_dimension,src=old.get(d.shape?.[1]),found=refs.get(d.handle);
+    const dest=next.get(found?.shape?.[1]);
+    fail(ld&&d.role==="dimension"&&d.sources?.length&&src&&dest&&anon(src.name)&&anon(dest.name)&&
+      !generated.has(dest.name)&&src.items.length===6&&dest.items.length===9&&
+      equal(src.base,dest.base)&&!dest.insertable&&dimensionGraphic(dest,d.measurement,0));
+    const a=src.items,b=dest.items;
+    fail(a.every(e=>!e.hidden&&e.layer==="0")&&b.every((e,i)=>!e.hidden&&e.aci===0&&
+      e.layer===(i<6?d.layer:"Defpoints")&&!e.line_z&&!e.thickness));
+    for(const [i,j] of [[0,2],[4,0],[5,1]]){
+      fail(a[i].type==="LINE"&&b[j].type==="LINE"&&equal(ends(a[i].shape),ends(b[j].shape)));
+    }
+    for(const [i,j] of [[1,4],[2,3]]){
+      fail(a[i].type==="LINE"&&b[j].type==="LINE"&&equal(midpoint(a[i].shape),midpoint(b[j].shape)));
+      const [x,y]=ends(a[i].shape),[u,v]=ends(b[j].shape);
+      const dx=y[0]-x[0],dy=y[1]-x[1],du=v[0]-u[0],dv=v[1]-u[1];
+      fail(dx>0&&equal(dx,Math.abs(dy))&&equal(du,Math.abs(dv))&&dy*dv>0&&du>=dx&&du<=dx*1.42);
+    }
+    const t=a[3],u=b[5];
+    fail(t.type==="TEXT"&&u.type==="MTEXT"&&t.text_style===u.text_style&&
+      equal(t.shape.slice(2),u.shape.slice(2))&&Math.hypot(t.shape[1][0]-u.shape[1][0],
+        t.shape[1][1]-u.shape[1][1])<=t.shape[2]*.03);
+    for(const [i,p] of [ld.a,ld.b,ld.base].entries())fail(b[i+6].type==="POINT"&&equal(b[i+6].shape,["P",p]));
+    generated.add(dest.name);
+  }
+  const blocks=after.blocks.filter(b=>!generated.has(b.name)),retained=blocks.filter(b=>anon(b.name));
+  const aliases=new Map();
+  for(const d of dims){
+    const src=old.get(d.shape[1]);
+    if(purged){
+      fail(!blocks.some(b=>b.name===src.name));
+      blocks.push(src);
+      aliases.set(d.handle,src.name);
+      continue;
+    }
+    const i=retained.findIndex(b=>equal({...src,name:b.name},b));
+    fail(i>=0);
+    aliases.set(d.handle,retained.splice(i,1)[0].name);
+  }
+  // Only the just-verified duplicate graphics may disappear from the
+  // comparison. The retained definitions and every other entity still pass
+  // the normal bijective check, including the dimension's own definition.
+  const entities=after.entities.map(e=>aliases.has(e.handle)?
+    {...e,shape:[e.shape[0],aliases.get(e.handle),...e.shape.slice(2)]}:e);
+  const hasDef=before.layers.some(l=>l.name.toLowerCase()==="defpoints");
+  const layers=hasDef?after.layers:after.layers.filter(l=>l.name!=="Defpoints"||l.plot!==false);
+  fail(hasDef||layers.length+1===after.layers.length);
+  checkEdits(before,{...after,blocks,entities,layers},expected);
+  return generated.size;
+}
 const preamble=[
   "(setq cbok T cbcount 0 cbids nil)",
   '(defun cbmake (d / r) (if (and (= (getvar "TILEMODE") 1) (tblsearch "LAYER" cblay) (entmake d)) (setq cbids (cons (cdr (assoc 5 (entget (entlast)))) cbids) cbcount (1+ cbcount)) (setq cbok nil)) (princ))',
@@ -340,7 +413,10 @@ const preamble=[
   '(defun cbmove (h x y / d v k) (setq d (entget (handent h)) v (list x y 0.0) k (cdr (assoc 0 d))) (cbsuccess h (cbwrite (mapcar (function (lambda (a) (if (cbpos a k) (cbadd a v) a))) d))))',
   '(defun cbpos (a k) (or (= 10 (car a)) (and (= 11 (car a)) (member k (list "LINE" "TEXT")))))'
 ];
-async function consoleRun(core,temp,commands){
+async function consoleRun(core,temp,commands,measure=false,repair=false){
+  // Measurement includes a transient text alignment pass. It must never
+  // share a process with a write, and QUIT must discard the probe edits.
+  demand(!measure||(!commands&&!repair),"CORE_VERIFY");
   const id=randomBytes(16).toString("hex");
   const marker="CADBEREIT_OK_"+id;
   const script=join(temp,id+".scr");
@@ -349,6 +425,11 @@ async function consoleRun(core,temp,commands){
     '(foreach cbid (reverse cbids) (princ (strcat "\\n'+marker+'_" cbid "\\n")))',
     '(if (and cbok (= cbcount '+commands.count+')) (princ "\\n'+marker+'\\n"))',
     "_.QSAVE"]:["_.AUDIT","_No",'(princ "\\n'+marker+'\\n")'];
+  if(repair){
+    lines[1]="_Yes";
+    lines.push("_.QSAVE");
+  }
+  if(measure)lines.push(...probe(marker));
   lines.push("_.QUIT","_Yes","");
   demand(lines.every(s=>s.length<250&&/^[\x20-\x7e]*$/.test(s)));
   await writeFile(script,lines.join("\r\n"),{encoding:"ascii",flag:"wx",mode:0o600});
@@ -360,15 +441,30 @@ async function consoleRun(core,temp,commands){
   }catch{demand(false,"CORE_RUN");}
   const out=result.stdout.toString("utf16le").replaceAll("\r","\n");
   demand(out.split("\n").some(s=>s.trim()===marker),"CORE_RUN");
+  let audit;
   if(!commands){
     const totals=Array.from(out.matchAll(/(?:Всего найдено ошибок\s*:?\s*|Total errors found\s*:?\s*)(\d+)/gi),m=>Number(m[1]));
-    demand(totals.length>0&&totals.every(n=>n===0),"CORE_AUDIT");
+    demand(totals.length>0&&(repair||measure||totals.every(n=>n===0)),"CORE_AUDIT");
+    audit=Math.max(...totals);
+    if(repair)demand(!/(?:Стерто|Стёрто)\s+[1-9]|[1-9]\d*\s+objects?\s+erased/i.test(out),"CORE_VERIFY");
   }
   const log=out.split("\n").map(s=>s.trim());
   const ids=log.filter(s=>s.startsWith(marker+"_")).map(s=>s.slice(marker.length+1).toUpperCase());
   const tag=marker+":PREC:",digits=log.find(s=>s.startsWith(tag))?.slice(tag.length);
   if(commands?.dimension)demand(/^[0-8]$/.test(digits||""),"CORE_DIMSTYLE");
-  return {ids,precision:Number(digits||0)};
+  const fonts=log.filter(l=>/^(Подстановка |Substituting )/i.test(l)).map(l=>l.slice(0,200));
+  const audited=[...new Set(Array.from(out.matchAll(/AcDb\w+\([A-F0-9]+\)/gi),m=>m[0]))].slice(0,64);
+  return {ids,precision:Number(digits||0),measurement:measure?{...readProbe(log,marker),audit,fonts,audited}:null};
+}
+export async function measureCopy(core,temp,file){
+  await writeFile(join(temp,"native.dwg"),file,{flag:"wx",mode:0o600});
+  return (await consoleRun(core,temp,null,true)).measurement;
+}
+export async function healCopy(core,temp){
+  await consoleRun(core,temp,null,false,true);
+  const result=(await consoleRun(core,temp,null,true)).measurement;
+  demand(result.audit===0,"CORE_AUDIT");
+  return result;
 }
 export async function nativeCopy({core,temp,file,request,readScene,verified}){
   demand(core&&basename(core).toLowerCase()==="accoreconsole.exe","CORE_DISABLED");
@@ -388,5 +484,111 @@ export async function nativeCopy({core,temp,file,request,readScene,verified}){
   const data=await readFile(dst);
   demand(digest(data)===after.source_sha256,"CORE_VERIFY");
   verified?.({handles:[...expected.keys(),...ids].sort(),created:ids,audit_errors:0,sha256:after.source_sha256});
+  return data;
+}
+
+// QSAVE can recalculate group 10 of justified TEXT even with no change to
+// group 11. Only compensate an independently predicted, exactly measured
+// recalculation. Validate the original baseline after another cold reopen.
+export function restoreBaselines(before,original,measured,expected){
+  const index=indexOf(before),lines=[],byLayout=new Map();
+  for(const [h,box] of original.boxes){
+    const now=measured.boxes.get(h);
+    if(equal(box.slice(0,7),now?.slice(0,7)))continue;
+    const e=index.get(h);
+    const own=box[7]===2&&e?.role==="label"&&e.view&&e.sources?.length;
+    demand(e?.type==="TEXT"&&e.shape?.[0]==="T"&&e.shape[6]&&(box[7]===1||own)&&now?.[7]===box[7]&&
+      !e.mirror_x&&!e.text.includes("%<")&&e.move_anchor&&!expected.has(h)&&
+      equal(now.slice(0,2),original.alignments.get(h))&&equal(box.slice(2,7),now.slice(2,7))&&
+      lines.length<2048,"CORE_VERIFY");
+    const delta=[box[0]-now[0],box[1]-now[1]];
+    const target=structuredClone(e);
+    move(target,delta);
+    expected.set(h,target);
+    lines.push('(cbmove "'+h+'" '+delta.map(finiteLiteral).join(" ")+")");
+    byLayout.set(e.layout,(byLayout.get(e.layout)||0)+1);
+  }
+  return {lines,count:lines.length,byLayout:Object.fromEntries(byLayout)};
+}
+export async function reviewCopy({core,temp,file,request,readScene,verified,preserve=false}){
+  demand(sameKeys(request,"mode source_sha256 trusted free_layers offset")&&request.trusted===true);
+  const {mode,free_layers:free,offset}=request;
+  demand(["scan","repair_database","fix_labels"].includes(mode)&&Array.isArray(free));
+  const before=await readScene("input.dwg");
+  demand(digest(file)===request.source_sha256&&before.source_sha256===request.source_sha256,"CORE_STALE");
+  const original=await measureCopy(core,temp,file);
+  const initial=analyze(before,original,free,offset);
+  const {operations}=initial.report;
+  if(mode==="fix_labels")demand(original.audit===0,"CORE_AUDIT");
+  const alignOnly=preserve&&!original.audit&&initial.report.predicted_realignment>0;
+  if(mode==="scan"||(mode==="fix_labels"?!operations.length:!original.audit&&!alignOnly)){
+    verified({...initial.report,mode,sha256:before.source_sha256,audit_objects:original.audited,
+      understanding:insights(before,original)});
+    return file;
+  }
+  let measured,expected=new Map();
+  if(mode==="repair_database"){
+    measured=await healCopy(core,temp);
+  }else{
+    const plan=planEdits(before,operations);
+    expected=plan.expected;
+    await consoleRun(core,temp,{lines:plan.commands,count:operations.length});
+    measured=(await consoleRun(core,temp,null,true)).measurement;
+    demand(measured.audit===0,"CORE_AUDIT");
+  }
+  const dst=join(temp,"native.dwg");
+  demand((await stat(dst)).size<=8*1024*1024,"CORE_LIMIT");
+  let after=await readScene("native.dwg");
+  const viewportCorrections=[];
+  if(mode==="repair_database"){
+    const actual=indexOf(after);
+    for(const e of before.entities){
+      // AUDIT can return a paper space system viewport to the required layer 0.
+      if(e.type==="VIEWPORT"&&e.layout!=="Model"&&e.shape?.[0]==="Z"&&e.layer!=="0"&&
+          original.audited.includes("AcDbViewport("+e.handle+")")&&actual.get(e.handle)?.layer==="0"){
+        expected.set(e.handle,{...e,layer:"0"});
+        viewportCorrections.push(e.handle);
+      }
+    }
+  }
+  const regenerated=checkReviewEdits(before,after,expected,preserve);
+  let restored;
+  if(preserve&&mode==="repair_database"){
+    demand(original.boxes.size===measured.boxes.size&&
+      [...original.boxes.keys()].every(h=>measured.boxes.has(h)),"CORE_VERIFY");
+    const change=compareText(before,original,measured,expected,equal);
+    demand(!change.unexplained_changes,"CORE_VERIFY");
+    if(change.changed_text_extents){
+      demand(initial.report.text_coverage_complete&&!initial.report.automatic_text_moves_blocked_by_fonts&&
+        original.total===measured.total,"CORE_VERIFY");
+      restored=restoreBaselines(before,original,measured,expected);
+      await consoleRun(core,temp,restored);
+      measured=(await consoleRun(core,temp,null,true)).measurement;
+      demand(measured.audit===0&&!measured.alignments.size,"CORE_VERIFY");
+      for(const [h,box] of original.boxes)demand(equal(box.slice(0,7),measured.boxes.get(h)?.slice(0,7)),"CORE_VERIFY");
+      demand((await stat(dst)).size<=8*1024*1024,"CORE_LIMIT");
+      after=await readScene("native.dwg");
+      demand(checkReviewEdits(before,after,expected,preserve,regenerated)===regenerated,"CORE_VERIFY");
+    }
+    demand(!measured.alignments.size,"CORE_VERIFY");
+  }
+  const final=analyze(after,measured);
+  demand(!initial.report.truncated&&!final.report.truncated&&original.total===measured.total&&
+    original.boxes.size===measured.boxes.size&&[...original.boxes.keys()].every(h=>measured.boxes.has(h))&&
+    [...final.keys].every(k=>initial.keys.has(k)),"CORE_VERIFY");
+  if(mode==="fix_labels")demand(final.report.text_coverage_complete&&final.keys.size<initial.keys.size&&
+    [...final.keys].every(k=>k.split("/").every(h=>!expected.has(h))),"CORE_VERIFY");
+  const data=await readFile(dst);
+  demand(digest(data)===after.source_sha256&&after.source_sha256!==before.source_sha256,"CORE_VERIFY");
+  const delta=compareText(before,original,measured,expected,equal);
+  demand(!delta.unexplained_changes&&equal(initial.report.font_usage,final.report.font_usage),"CORE_VERIFY");
+  if(delta.changed_text_extents)demand(mode==="repair_database"&&!initial.report.automatic_text_moves_blocked_by_fonts,"CORE_VERIFY");
+  verified({...final.report,...delta,mode,sha256:after.source_sha256,verified_reopen:true,
+    predicted_before:initial.report.predicted_realignment,
+    restored_baselines:restored?.count||0,restored_by_layout:restored?.byLayout||{},
+    regenerated_dimensions:regenerated,
+    audit_before:original.audit,audit_objects:original.audited,viewport_corrections:viewportCorrections,
+    understanding:insights(after,measured),pairs_before:initial.report.text_pairs,
+    line_through_text_before:initial.report.line_through_text,applied:operations});
   return data;
 }

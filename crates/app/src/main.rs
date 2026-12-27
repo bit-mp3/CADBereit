@@ -2,12 +2,15 @@ mod autocad;
 mod batch;
 mod cad;
 mod dwg;
+mod dwg_tools;
 mod fs;
 mod mcp;
 mod quality;
 mod revision;
 mod session;
 mod setup;
+mod tgv;
+mod trace;
 use cadbereit_engine::{Error, Result, err};
 use serde_json::{Value, json};
 use session::{Args, Session, spec};
@@ -177,7 +180,7 @@ fn run() -> Result<bool> {
     let cmd = args.next().unwrap_or_else(|| "--help".into());
     if matches!(cmd.as_str(), "--help" | "-h" | "help") {
         println!(
-            "CADBereit {}\n{}\ncadbereit setup --workspace NEW_DIR [--auto-dwg | --dwg] [--autocad] [--cad] [--quality] [--brief]\ncadbereit doctor [--auto-dwg | --dwg] [--brief]\ncadbereit issue FILE --dir DIR [--auto-dwg | --dwg] [--brief] [--fill job.code=ID] [--patch changes.ap]\ncadbereit templates [--id NUMBER]\ncadbereit library FILE|builtin [--query NAME] [--offset N] [--out PAGE.png] [--dwg]\ncadbereit spec [--topic sections]\ncadbereit eval FILE [--set W=7200] [--patch changes.ap] [--strict] [--style FILE] [--out PATH]...\ncadbereit inspect DRAWING.dxf|DRAWING.dwg [--dwg] [--query layers|entities()|geometry()|inventory()|audit]\ncadbereit scene DRAWING.dxf|DRAWING.dwg [--dwg] [--against PREVIOUS]\ncadbereit revise SOURCE.dxf --patch edits.json {{--out NEW.dxf | --dry-run}} [--source-sha256 HEX]\ncadbereit revise SOURCE.dwg --autocad --trusted --source-sha256 HEX --patch edits.json {{--out NEW.dwg | --dry-run}}\ncadbereit spec --topic reference\ncadbereit inspect FILE [--id ID] [--view ID] [--query area] [--json]\ncadbereit lint FILE --json\ncadbereit export FILE [--view ID] [--crop x0,y0,x1,y1] [--pixels N] --out PATH\ncadbereit mcp --root DIR [--auto-dwg | --dwg] [--autocad] [--cad | --cad-full] [--cad-com] [--nanocad] [--quality]\ncadbereit norms --query TEXT\n{}\n{}\n{AUTOCAD_USAGE}",
+            "CADBereit {}\n{}\ncadbereit setup --workspace NEW_DIR [--auto-dwg | --dwg] [--autocad] [--cad] [--quality] [--brief]\ncadbereit doctor [--auto-dwg | --dwg] [--brief]\ncadbereit issue FILE --dir DIR [--auto-dwg | --dwg] [--brief] [--fill job.code=ID] [--patch changes.ap]\ncadbereit templates [--id NUMBER]\ncadbereit library FILE|builtin [--query NAME] [--offset N] [--out PAGE.png] [--dwg]\ncadbereit spec [--topic sections]\ncadbereit eval FILE [--set W=7200] [--patch changes.ap] [--strict] [--style FILE] [--out PATH]...\ncadbereit inspect DRAWING.dxf|DRAWING.dwg [--dwg] [--query layers|entities()|geometry()|inventory()|audit]\ncadbereit scene DRAWING.dxf|DRAWING.dwg [--dwg] [--against PREVIOUS]\ncadbereit revise SOURCE.dxf --patch edits.json {{--out NEW.dxf | --dry-run}} [--source-sha256 HEX]\ncadbereit revise SOURCE.dwg --autocad --trusted --source-sha256 HEX --patch edits.json {{--out NEW.dwg | --dry-run}}\ncadbereit spec --topic reference\ncadbereit inspect FILE [--id ID] [--view ID] [--query area] [--json]\ncadbereit lint FILE --json\ncadbereit check-tgv FILE.dxf|FILE.dwg [--source-sha256 HEX]\ncadbereit export FILE [--view ID] [--crop x0,y0,x1,y1] [--pixels N] --out PATH\ncadbereit mcp --root DIR [--auto-dwg | --dwg] [--autocad] [--cad | --cad-full] [--cad-com] [--nanocad] [--quality]\ncadbereit norms --query TEXT\n{}\n{}\n{AUTOCAD_USAGE}",
             env!("CARGO_PKG_VERSION"),
             tr(
                 "Чертежи и листы из параметрической модели. Выберите язык через cadbereit --lang ru|en КОМАНДА или CADBEREIT_LANG.",
@@ -194,6 +197,9 @@ fn run() -> Result<bool> {
     }
     if cmd == "nanocad" {
         return cad::nano_cli(args);
+    }
+    if cmd == "check-tgv" {
+        return tgv::cli(args);
     }
     if cmd == "norms" {
         let fields = args.collect::<Vec<_>>();
@@ -511,10 +517,16 @@ fn run() -> Result<bool> {
             );
         }
         let engine = cad_mode
-            .map(|full| cad::Bridge::start(&root, full, cad_com))
+            .map(|full| cad::Connection::new(&root, full, cad_com))
             .transpose()?;
-        mcp::serve(&mut s, enable_autocad, engine, nano.then_some(root), quality)
-            .map_err(|e| Error::new("MCP_IO", e.to_string()))?;
+        mcp::serve(
+            &mut s,
+            enable_autocad,
+            engine,
+            nano.then_some(root),
+            quality,
+        )
+        .map_err(|e| Error::new("MCP_IO", e.to_string()))?;
         return Ok(true);
     }
     let Some(src) = src else {

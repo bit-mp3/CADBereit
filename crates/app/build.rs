@@ -106,7 +106,8 @@ fn main() {
     ico.extend(images);
     fs::write(out.join("studio.ico"), ico).unwrap();
     let version = env!("CARGO_PKG_VERSION");
-    let fields = version.replace('.', ",");
+    // VERSIONINFO needs numeric components even for prerelease builds.
+    let fields = version.split(['-', '+']).next().unwrap().replace('.', ",");
     let script = format!(
         r#"1 ICON "studio.ico"
 1 VERSIONINFO

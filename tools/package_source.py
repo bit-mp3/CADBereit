@@ -49,7 +49,17 @@ def package(out, extra=None):
             "studio/Flange-A.dxf", "examples/revision.json", "studio/revise.mjs",
             "studio/inplace.mjs", "studio/edits.mjs", "studio/additions.mjs",
             "studio/handles.mjs", "studio/pattern.mjs", "tests/revise_mcp.py",
-            "tools/notices.sha256", "tools/package_windows.py", "tools/package_source.py"}
+            "tools/notices.sha256", "tools/package_windows.py", "tools/package_source.py",
+            "crates/app/src/dwg_tools.rs", "examples/wall-plan.ap", "studio/dwg-review.mjs",
+            "studio/dwg-flatten.mjs", "studio/dwg-networks.mjs", "studio/dwg-building.mjs",
+            "studio/dwg-proof.mjs", "studio/dwg-sheets.mjs", "studio/dwg-understand.mjs",
+            "crates/app/src/cad-discovery.json", "crates/app/src/trace.rs", "crates/app/src/tgv.rs",
+            "crates/engine/src/selection/trace.rs", "tests/trace_mcp.py",
+            "tests/dwg-building.mjs", "tests/dwg-review.mjs", "tests/tgv_geometry.py", "tests/tgv_mcp.py"}
+    must.update("crates/engine/src/tgv/" + name + ".rs" for name in
+                "building diagram heat input intake mod ventilation".split())
+    must.update("tools/cadbereit_tgv/" + name + ".py" for name in
+                "__init__ contract dimensioning district floor heating labels readback routing ventilation wetcore".split())
     if must - files.keys():
         raise ValueError(f"Missing project files: {sorted(must - files.keys())}")
     files["SHA256SUMS"] = "".join(
